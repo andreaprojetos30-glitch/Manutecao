@@ -7,6 +7,7 @@ import { BUCKET_PDFS, type BucketPrivado } from './comprovante-armazenamento.ts'
 import {
   SELECT_COMPROVANTE,
   executarLiberacaoComprovante,
+  combinarLeitorComprovante,
   integrarComprovante,
   interpretarLinhaComprovante,
   situacaoLiberacaoComprovante,
@@ -465,6 +466,41 @@ test('pendência grava só a ressalva do ADM e bloqueia texto vazio', async () =
   assert.equal(junto(texto).includes(junto(RESSALVA)), true)
   assert.equal(junto(texto).includes(junto('Observação da administração')), true)
   for (const segredo of SEGREDOS) assert.equal(texto.includes(segredo), false)
+})
+
+test('a finalização lê o comprovante no servidor e grava com a sessão do prestador', () => {
+  let leitura = 0
+  let gravacao = 0
+  const usuario = {
+    from() {
+      leitura += 1
+      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }
+    },
+    rpc() {
+      gravacao += 1
+      return Promise.resolve({ error: null })
+    },
+  }
+  const servico = {
+    from() {
+      leitura += 10
+      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: ID }, error: null }) }) }) }
+    },
+    rpc() {
+      gravacao += 10
+      return Promise.resolve({ error: null })
+    },
+  }
+  const junto = combinarLeitorComprovante(usuario, servico)
+  const semServico = combinarLeitorComprovante(usuario, null)
+  assert.equal(semServico, usuario)
+  return junto.from('manutencoes').select(SELECT_COMPROVANTE).eq('id', ID).maybeSingle().then((linha) => {
+    assert.equal(linha.data && (linha.data as { id: string }).id, ID)
+    assert.equal(leitura, 10)
+    return junto.rpc('registrar_comprovante', { p_id: ID }).then(() => {
+      assert.equal(gravacao, 1)
+    })
+  })
 })
 
 test('ficha pede a ressalva do ADM e a autorização sem URL pública', () => {

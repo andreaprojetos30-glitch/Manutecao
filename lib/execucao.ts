@@ -4,8 +4,15 @@ const EXTENSOES = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif']
 
 export type ArquivoFoto = { size: number; type: string; name: string }
 
-export function visitaEditavel(status: string) {
+export const TEXTO_LISTA_VAZIA =
+  'Nenhuma manutenção pendente. As próximas manutenções aparecerão aqui após a liberação da administração ELEVA.'
+
+export function visitaAberta(status: string) {
   return status === 'programada' || status === 'em_execucao'
+}
+
+export function visitaEditavel(status: string) {
+  return visitaAberta(status)
 }
 
 export function textoProgresso(verificados: number, total: number) {

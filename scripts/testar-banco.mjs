@@ -111,6 +111,8 @@ await aplicar('liberacao-execucao', ler('supabase/migrations/20261124220000_libe
 await aplicar('testes-liberacao-execucao', ler('supabase/tests/liberacao-execucao.sql'))
 await aplicar('retirada-liberacao-prestador', ler('supabase/migrations/20261124233000_retirada_liberacao_prestador.sql'))
 await aplicar('testes-retirada-liberacao-prestador', ler('supabase/tests/retirada-liberacao-prestador.sql'))
+await aplicar('lista-prestador-aberta', ler('supabase/migrations/20261130180000_lista_prestador_aberta.sql'))
+await aplicar('testes-lista-prestador-aberta', ler('supabase/tests/lista-prestador-aberta.sql'))
 
 const fim = await db.query("select status from public.manutencoes where id = '00000000-0000-4000-8000-000000000060'")
 if (fim.rows[0]?.status !== 'realizada') {

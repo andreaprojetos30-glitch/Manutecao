@@ -4,7 +4,7 @@ import { AtualizarLista } from '@/app/prestador/AtualizarLista'
 import { Moldura } from '@/app/componentes/Moldura'
 import { dataHumana, hojeIso, textoEquipamentos } from '@/lib/cadastros'
 import { listarVisitasPrestador, type VisitaPrestador } from '@/lib/consultas-execucao'
-import { acaoVisita } from '@/lib/execucao'
+import { acaoVisita, TEXTO_LISTA_VAZIA, visitaAberta } from '@/lib/execucao'
 import { rotuloManutencao, visitaAtrasada } from '@/lib/manutencoes'
 import { rotuloStatusVisita } from '@/lib/contratos'
 import { exigirPrestadorOperando } from '@/lib/sessao'
@@ -21,10 +21,7 @@ export default async function PrestadorPage({
   const query = await searchParams
   const lista = await listarVisitasPrestador()
   const hoje = hojeIso()
-  const abertas = lista.linhas.filter((visita) => visita.status === 'programada' || visita.status === 'em_execucao')
-  const historico = lista.linhas
-    .filter((visita) => visita.status === 'realizada' || visita.status === 'aguardando_administracao' || visita.status === 'cancelada')
-    .sort((a, b) => b.data_programada_atual.localeCompare(a.data_programada_atual))
+  const abertas = lista.linhas.filter((visita) => visitaAberta(visita.status))
 
   return (
     <Moldura campo>
@@ -45,18 +42,9 @@ export default async function PrestadorPage({
         ) : null}
 
         <h2>Para fazer</h2>
-        {lista.ativo && abertas.length === 0 ? <p className="vazio">Nenhuma manutenção para executar.</p> : null}
+        {lista.ativo && abertas.length === 0 ? <p className="vazio">{TEXTO_LISTA_VAZIA}</p> : null}
         <ul className="visitas">
           {abertas.map((visita) => (
-            <Cartao key={visita.id} visita={visita} hoje={hoje} />
-          ))}
-        </ul>
-
-        <h2>Histórico</h2>
-        <p className="nota">Manutenções concluídas ficam aqui somente para consulta.</p>
-        {lista.ativo && historico.length === 0 ? <p className="vazio">Nenhum histórico.</p> : null}
-        <ul className="visitas">
-          {historico.map((visita) => (
             <Cartao key={visita.id} visita={visita} hoje={hoje} />
           ))}
         </ul>

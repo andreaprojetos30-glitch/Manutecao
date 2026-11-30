@@ -1,3 +1,4 @@
+import { visitaAberta } from '@/lib/execucao'
 import { exigirPrestadorOperando } from '@/lib/sessao'
 import { createClient } from '@/lib/supabase/server'
 import { idValido } from '@/lib/cadastros'
@@ -96,6 +97,7 @@ export async function listarVisitasPrestador() {
     .select('id, tipo, numero_visita, data_programada_atual, status, condominios(nome), contratos(quantidade_visitas), itens_manutencao(id, resultado)')
     .eq('registro_anterior', false)
     .not('execucao_liberada_em', 'is', null)
+    .in('status', ['programada', 'em_execucao'])
     .order('data_programada_atual', { ascending: true })
     .limit(LIMITE)
 
@@ -141,6 +143,7 @@ export async function lerVisitaPrestador(id: string) {
     .select('id, tipo, numero_visita, data_programada_atual, registro_anterior, status, condominios(nome), contratos(quantidade_visitas), itens_manutencao(id, nome_identificacao, resultado, ocorrencias(resolvida_no_local, descricao_original, foto_url))')
     .eq('registro_anterior', false)
     .not('execucao_liberada_em', 'is', null)
+    .in('status', ['programada', 'em_execucao'])
     .eq('id', id)
     .maybeSingle()
 
@@ -180,7 +183,7 @@ export async function lerVisitaPrestador(id: string) {
     condominio_nome: nomeRelacionado(linha.condominios),
     equipamentos: itens.length,
     verificados: itens.filter((item) => item.resultado === 'ok' || item.resultado === 'ocorrencia').length,
-    editavel: linha.status === 'programada' || linha.status === 'em_execucao',
+    editavel: visitaAberta(linha.status),
     itens,
   }
   return { ativo: true, visita }

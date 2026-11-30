@@ -191,14 +191,36 @@ export function adaptarBucket(cliente: {
   }
 }
 
-export function bucketServicoComprovante(): BucketPrivado | null {
+function clienteServico() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const chave = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !chave) return null
-  const cliente = createClient(url, chave, {
+  return createClient(url, chave, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
+}
+
+export function bucketServicoComprovante(): BucketPrivado | null {
+  const cliente = clienteServico()
+  if (!cliente) return null
   return adaptarBucket(cliente)
+}
+
+export function combinarLeitorComprovante(usuario: LeitorComprovante, servico: LeitorComprovante | null): LeitorComprovante {
+  if (!servico) return usuario
+  return {
+    from(relacao) {
+      return servico.from(relacao)
+    },
+    rpc(fn, args) {
+      return usuario.rpc(fn, args)
+    },
+  }
+}
+
+export function leitorFinalizacaoPrestador(usuario: LeitorComprovante): LeitorComprovante {
+  const cliente = clienteServico()
+  return combinarLeitorComprovante(usuario, cliente ? (cliente as unknown as LeitorComprovante) : null)
 }
 
 export async function integrarComprovante(

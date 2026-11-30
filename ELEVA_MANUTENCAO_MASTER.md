@@ -2,7 +2,7 @@
 
 ## Documento Mestre de Desenvolvimento — MVP
 
-**Versão:** 1.23
+**Versão:** 1.25
 **Status:** Fonte de verdade para desenvolvimento
 **Empresa:** ELEVA
 
@@ -482,10 +482,11 @@ execução, a partir da matriz, com nome de identificação.
 
 ## 9. Fluxo do prestador
 
-Tela inicial: visitas de hoje, próximas e atrasadas, com condomínio,
-data, identificação da visita, tipo e situação. Preventiva mostra
-Visita X/Y. Avulsa mostra Manutenção Avulsa e a data. Visita feita
-antes do sistema não tem ficha e não aparece para o prestador.
+Tela inicial: visitas liberadas de hoje, próximas e atrasadas, e as que
+estão em execução, com condomínio, data, identificação da visita, tipo
+e situação. Preventiva mostra Visita X/Y. Avulsa mostra Manutenção
+Avulsa e a data. Visita feita antes do sistema não tem ficha e não
+aparece para o prestador.
 
 Ao abrir visita: condomínio, data, identificação da visita, lista
 completa dos equipamentos e contador de progresso. Abrir a visita não
@@ -502,13 +503,20 @@ contrato quando houver, condomínio e prestador. O prestador não
 seleciona vínculos.
 
 A área do prestador se chama **Minhas Manutenções**. Ele vê somente as
-visitas atribuídas a ele e já liberadas para execução, futuras,
-atrasadas e em andamento, sem limite de três registros. Concluídas,
-aguardando administração e canceladas ficam no histórico, somente para
-consulta, quando essa execução já tinha sido liberada. Cada visita mostra
-condomínio, data, tipo, Visita X/Y quando for contratual, status e
-quantidade de equipamentos. Avulsa aparece como Manutenção Avulsa e a
-data, sem numeração.
+visitas atribuídas a ele, já liberadas para execução e ainda em aberto:
+programadas, inclusive atrasadas, e em execução, sem limite de três
+registros. Não há seção de histórico nessa tela. Realizadas, aguardando
+administração e canceladas não aparecem na listagem nem no endereço
+direto. A consulta do celular, o servidor e a permissão de leitura no
+banco recusam essas fichas. Itens, ocorrências e fotos dessas visitas
+acompanham a mesma leitura. O ADM continua vendo o histórico completo,
+com status, saldo, comprovante, ocorrência e confirmação do síndico.
+Quando não há manutenção pendente, a tela informa: “Nenhuma manutenção
+pendente. As próximas manutenções aparecerão aqui após a liberação da
+administração ELEVA.” Cada visita em aberto mostra condomínio, data,
+tipo, Visita X/Y quando for contratual, status e quantidade de
+equipamentos. Avulsa aparece como Manutenção Avulsa e a data, sem
+numeração.
 
 A programação não libera a execução. Preventiva contratual, avulsa,
 corretiva e retorno técnico nascem sem liberação para o prestador. O
@@ -528,8 +536,9 @@ de nova autorização.
 
 Cada liberação, retirada e troca fica no histórico da ficha, com o
 responsável, a data e o horário. Um registro novo não apaga os
-anteriores. Visita já iniciada ou encerrada antes desta regra permanece
-no histórico do prestador.
+anteriores. Visita em execução e já liberada permanece na lista do
+prestador. Visita encerrada sai dessa lista e do acesso direto; o
+registro permanece no ADM.
 
 A lista pode ser atualizada sem bloquear o celular e sem novo login. O
 botão **Atualizar** busca de novo as visitas atribuídas ao prestador. A
@@ -546,8 +555,13 @@ junto do nome quando existir.
 Antes da finalização, o prestador pode corrigir: trocar OK por
 ocorrência, voltar para OK, alterar descrição, foto ou a resposta de
 resolvida no local. A correção não duplica o item nem a ocorrência.
+A finalização continua gravando o status, a data e, quando a visita não
+tem pendência, o comprovante. Pendência não resolvida continua indo
+para aguardando administração, e o comprovante continua esperando o ADM.
+Esses passos acontecem antes de a ficha sair do celular. Em seguida o
+prestador vê a confirmação de conclusão e volta para Minhas Manutenções.
 Depois de finalizada, cancelada ou aguardando administração, o prestador
-não edita.
+não abre e não edita a ficha.
 
 A ocorrência só nasce ao salvar descrição, foto e Resolvida no local.
 Cancelar o formulário não grava nada. Foto é obrigatória e fica no
@@ -1009,24 +1023,23 @@ retirada posterior de visitas intactas soma só as que saem agora, sem
 contar de novo as que já estavam fora da agenda. A data de uma visita
 continua sendo ajustada pelo reagendamento individual, com histórico,
 sem mover as demais nem alterar a numeração ou a quantidade contratada.
-Esta versão está implementada e testada no laboratório, ainda sem
-migração em produção, sem push e sem publicação.
+Esta versão foi migrada e publicada em produção em 24 de novembro de 2026.
 A versão 1.22 impede o cancelamento da visita preventiva do contrato.
 Ela só pode ser reagendada, e o reagendamento preserva a numeração, o
 saldo contratual e o histórico da visita. O cancelamento fica exclusivo
 da manutenção avulsa ainda não encerrada. Corretiva e retorno também
 não se cancelam. A retirada de visitas intactas, para manutenções
 anteriores à implantação, permanece como já estava e não é cancelamento.
-Esta versão está implementada e testada no laboratório, ainda sem
-migração em produção, sem push e sem publicação.
+Esta versão foi migrada e publicada em produção em 24 de novembro de 2026.
 A versão 1.23 separa a programação da autorização de execução.
 Preventiva, avulsa, corretiva e retorno nascem sem liberação para o
 prestador. O ADM continua vendo toda a agenda. Na ficha, o botão
 Liberar execução libera só aquela visita para o celular. Sem a
 liberação, ela não aparece em Minhas Manutenções e não pode ser
 executada. Visita já iniciada ou encerrada permanece no histórico.
-Esta versão está implementada e testada no laboratório, ainda sem
-migração em produção, sem push e sem publicação.
+Esta versão foi migrada e publicada em produção em 24 de novembro de 2026.
+A liberação individual no celular do prestador foi validada manualmente
+em produção.
 A versão 1.24 permite ao ADM retirar a liberação enquanto a visita ainda
 está programada. Depois da retirada, ela sai das consultas do prestador
 e não aceita acesso direto nem execução. O ADM pode trocar o prestador
@@ -1036,8 +1049,18 @@ padrão do contrato e as demais visitas permanecem. Liberações, retiradas
 e trocas ficam no histórico da ficha, com responsável, data e horário.
 Na agenda, a visita programada mostra Liberada ao prestador ou Não
 liberada, sem mudar status, filtros ou a ordem por prioridade. Esta
-versão está implementada e testada no laboratório, ainda sem migração
-em produção, sem push e sem publicação.
+versão foi migrada e publicada em produção em 24 de novembro de 2026.
+A retirada da liberação no celular do prestador foi validada
+manualmente em produção. A troca individual de prestador segue
+coberta pelos testes de laboratório.
+A versão 1.25 deixa em Minhas Manutenções somente a visita programada
+já liberada, inclusive atrasada, e a visita em execução. A seção de
+histórico sai da tela do prestador. Realizada, cancelada e aguardando
+administração também deixam de abrir pelo endereço direto, no servidor
+e na leitura do banco. Ao concluir, o celular mostra a confirmação e
+volta à listagem. A finalização, o status, o saldo, o comprovante, a
+ocorrência e a confirmação do síndico permanecem. O ADM conserva o
+histórico. Esta versão ainda não foi migrada nem publicada em produção.
 
 **Antes de implementar**, audite o repositório atual e informe:
 

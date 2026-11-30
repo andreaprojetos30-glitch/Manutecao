@@ -5,10 +5,12 @@ import {
   acaoVisita,
   mensagemExecucao,
   rotuloResultado,
+  TEXTO_LISTA_VAZIA,
   textoFaltam,
   textoProgresso,
   validarFoto,
   validarOcorrencia,
+  visitaAberta,
   visitaEditavel,
 } from './execucao.ts'
 
@@ -29,6 +31,15 @@ test('progresso, falta e resultado usam texto, não só cor', () => {
   assert.equal(visitaEditavel('programada'), true)
   assert.equal(visitaEditavel('realizada'), false)
   assert.equal(visitaEditavel('cancelada'), false)
+  assert.equal(visitaAberta('programada'), true)
+  assert.equal(visitaAberta('em_execucao'), true)
+  assert.equal(visitaAberta('realizada'), false)
+  assert.equal(visitaAberta('aguardando_administracao'), false)
+  assert.equal(visitaAberta('cancelada'), false)
+  assert.equal(
+    TEXTO_LISTA_VAZIA,
+    'Nenhuma manutenção pendente. As próximas manutenções aparecerão aqui após a liberação da administração ELEVA.',
+  )
 })
 
 test('ocorrência exige descrição e resolução, e a foto é opcional', () => {
@@ -54,7 +65,7 @@ test('ocorrência exige descrição e resolução, e a foto é opcional', () => 
   assert.match(mensagemExecucao('A foto não foi enviada'), /não foi enviada/)
 })
 
-test('área do prestador lista todas as visitas e não trata ocorrência', () => {
+test('área do prestador lista as visitas em aberto e não trata ocorrência', () => {
   const consulta = fs.readFileSync('lib/consultas-execucao.ts', 'utf8')
   const ficha = fs.readFileSync('app/adm/manutencoes/[id]/page.tsx', 'utf8')
   const lista = fs.readFileSync('app/prestador/page.tsx', 'utf8')
@@ -62,7 +73,13 @@ test('área do prestador lista todas as visitas e não trata ocorrência', () =>
   const form = fs.readFileSync('app/prestador/FormOcorrencia.tsx', 'utf8')
   const acoes = fs.readFileSync('app/prestador/acoes.ts', 'utf8')
   const atualizar = fs.readFileSync('app/prestador/AtualizarLista.tsx', 'utf8')
+  const politica = fs.readFileSync('supabase/migrations/20261130180000_lista_prestador_aberta.sql', 'utf8')
+  const fim = acoes.slice(acoes.indexOf('export async function finalizarManutencao'))
   assert.equal(consulta.includes(".not('execucao_liberada_em', 'is', null)"), true)
+  assert.equal(consulta.includes(".in('status', ['programada', 'em_execucao'])"), true)
+  assert.match(politica, /status in \('programada', 'em_execucao'\)/)
+  assert.equal(politica.includes('delete from'), false)
+  assert.equal(politica.includes('update public.manutencoes'), false)
   assert.equal(ficha.includes('Liberar execução'), true)
   assert.equal(ficha.includes('Retirar liberação'), true)
   assert.equal(ficha.includes('O prestador ainda não vê esta manutenção no celular.'), true)
@@ -75,7 +92,13 @@ test('área do prestador lista todas as visitas e não trata ocorrência', () =>
   assert.equal(atualizar.includes('pageshow'), true)
   assert.equal(atualizar.includes('bloquearCelular'), false)
   assert.equal(atualizar.includes('/login'), false)
-  assert.equal(lista.includes('Histórico'), true)
+  assert.equal(lista.includes('Histórico'), false)
+  assert.equal(lista.includes('Nenhuma manutenção para executar.'), false)
+  assert.equal(lista.includes('TEXTO_LISTA_VAZIA'), true)
+  assert.equal(fim.includes('leitorFinalizacaoPrestador'), true)
+  assert.equal(fim.includes("redirect('/prestador?salvo=finalizada')"), true)
+  assert.equal(fim.includes('caminho}?salvo=finalizada'), false)
+  assert.equal(acoes.includes('SUPABASE_SERVICE_ROLE_KEY'), false)
   assert.equal(visita.includes('Finalizar manutenção'), true)
   assert.equal(visita.includes('Confirmo a finalização desta manutenção'), true)
   assert.equal(visita.includes('>OK<'), true)

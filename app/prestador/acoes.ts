@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { idValido } from '@/lib/cadastros'
-import { bucketServicoComprovante, integrarComprovante, type LeitorComprovante } from '@/lib/comprovante-liberacao'
+import { bucketServicoComprovante, integrarComprovante, leitorFinalizacaoPrestador, type LeitorComprovante } from '@/lib/comprovante-liberacao'
 import { clientePrestador } from '@/lib/consultas-execucao'
 import { mensagemExecucao, textoFaltam, validarFoto, validarOcorrencia } from '@/lib/execucao'
 import {
@@ -175,7 +175,7 @@ export async function finalizarManutencao(formData: FormData) {
   if (error) redirect(`${caminho}?erro=${encodeURIComponent(mensagemExecucao(error.message))}`)
   if (data === 'realizada' || data === 'aguardando_administracao') {
     const liberacao = await integrarComprovante(
-      supabase as unknown as LeitorComprovante,
+      leitorFinalizacaoPrestador(supabase as unknown as LeitorComprovante),
       bucketServicoComprovante(),
       id,
       false,
@@ -185,9 +185,9 @@ export async function finalizarManutencao(formData: FormData) {
       const falha = liberacao.erro === 'O comprovante não foi armazenado.' || liberacao.erro === 'O comprovante não pôde ser gerado.'
         ? 'A manutenção foi finalizada, mas o comprovante não foi armazenado.'
         : mensagemExecucao(liberacao.erro)
-      redirect(`${caminho}?erro=${encodeURIComponent(falha)}`)
+      redirect(`/prestador?erro=${encodeURIComponent(falha)}`)
     }
   }
   atualizar(id)
-  redirect(`${caminho}?salvo=finalizada`)
+  redirect('/prestador?salvo=finalizada')
 }
