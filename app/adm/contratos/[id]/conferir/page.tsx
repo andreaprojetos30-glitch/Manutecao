@@ -92,9 +92,7 @@ export default async function ConferirContratoPage({
         gerada={gerada}
       />
       <h1>{gerada ? 'Programação' : 'Conferir'}</h1>
-      <p className="subtitulo">
-        {rotuloContrato(contrato.numero_contrato)} · {contrato.condominio_nome}
-      </p>
+      <p className="subtitulo">{rotuloContrato(contrato.numero_contrato, contrato.condominio_nome)}</p>
       <Orientacao texto={guia.texto} />
       <Avisos erro={query.erro} salvo={query.salvo} />
       {equipamentos.erro || visitas.erro ? (
@@ -112,7 +110,7 @@ export default async function ConferirContratoPage({
           </div>
           <div>
             <dt>Contrato</dt>
-            <dd>{rotuloContrato(contrato.numero_contrato)}</dd>
+            <dd>{rotuloContrato(contrato.numero_contrato, contrato.condominio_nome)}</dd>
           </div>
           <div>
             <dt>Início do contrato</dt>

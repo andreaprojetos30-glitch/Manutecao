@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
+import { combinaBusca } from './cadastros'
 import {
   LIMITE_VISITAS,
   caminhoEtapa,
@@ -113,9 +114,15 @@ test('identificação é opcional e a quantidade vale para o mesmo equipamento',
 })
 
 test('número apresentado é amigável e o fluxo indica o próximo passo', () => {
-  assert.equal(rotuloContrato('2026-001'), 'Contrato 2026-001')
+  const identificacao = rotuloContrato('2026-001', 'Residencial Aurora')
+  assert.equal(identificacao, '2026-001 Residencial Aurora')
+  assert.equal(rotuloContrato('2026-001', '  Residencial Aurora  '), '2026-001 Residencial Aurora')
+  assert.equal(combinaBusca('2026-001', ['2026-001', 'Residencial Aurora', identificacao]), true)
+  assert.equal(combinaBusca('aurora', ['2026-001', 'Residencial Aurora', identificacao]), true)
+  assert.equal(combinaBusca('2026-001 residencial aurora', ['2026-001', 'Residencial Aurora', identificacao]), true)
+  assert.equal(combinaBusca('2027-002', ['2026-001', 'Residencial Aurora', identificacao]), false)
   assert.equal(rotuloVisita(5, 15), 'Visita 5/15')
-  assert.equal(/[0-9a-f]{8}-[0-9a-f]{4}/i.test(rotuloContrato('2026-001')), false)
+  assert.equal(/[0-9a-f]{8}-[0-9a-f]{4}/i.test(rotuloContrato('2026-001', 'Residencial Aurora')), false)
   assert.equal(textoVisitas(1), '1 visita')
   assert.equal(textoContratos(2), '2 contratos')
   assert.equal(situacaoContrato(undefined), 'ativos')

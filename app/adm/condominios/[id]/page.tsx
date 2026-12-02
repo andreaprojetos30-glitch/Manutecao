@@ -105,7 +105,7 @@ export default async function CondominioPage({
           {contratos.linhas.map((contrato) => (
             <li key={contrato.id}>
               <div>
-                <strong>{rotuloContrato(contrato.numero_contrato)}</strong>
+                <strong>{rotuloContrato(contrato.numero_contrato, condominio.nome)}</strong>
                 <span className="meta">
                   {textoVisitas(contrato.quantidade_visitas)} · manutenção {dataHumana(contrato.data_inicio_manutencao)}
                 </span>

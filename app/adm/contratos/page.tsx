@@ -41,8 +41,8 @@ export default async function ContratosPage({
         itens={lista.linhas.map((item) => ({
           chave: item.id,
           href: `/adm/contratos/${item.id}`,
-          titulo: rotuloContrato(item.numero_contrato),
-          meta: `${item.condominio_nome} · ${textoVisitas(item.quantidade_visitas)} · manutenção ${dataHumana(item.data_inicio_manutencao)}`,
+          titulo: rotuloContrato(item.numero_contrato, item.condominio_nome),
+          meta: `${textoVisitas(item.quantidade_visitas)} · manutenção ${dataHumana(item.data_inicio_manutencao)}`,
           ativo: item.status === 'ativo',
           selo: rotuloStatusContrato(item.status),
         }))}

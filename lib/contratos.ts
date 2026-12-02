@@ -106,8 +106,9 @@ export function preverProgramacao(
   }))
 }
 
-export function rotuloContrato(numero: string) {
-  return `Contrato ${numero}`
+export function rotuloContrato(numero: string, condominio: string) {
+  const nome = condominio.trim()
+  return nome ? `${numero} ${nome}` : numero
 }
 
 export function rotuloVisita(numero: number, total: number) {

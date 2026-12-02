@@ -2,7 +2,7 @@
 
 ## Documento Mestre de Desenvolvimento — MVP
 
-**Versão:** 1.26
+**Versão:** 1.27
 **Status:** Fonte de verdade para desenvolvimento
 **Empresa:** ELEVA
 
@@ -190,6 +190,14 @@ id, numero_contrato amigável, condominio_id, tipo(`mensal`),
 data_inicio_contrato, data_fim_contrato, data_inicio_manutencao,
 quantidade_visitas, visitas_anteriores, prestador_padrao_id(opcional),
 status(`ativo` | `encerrado` | `cancelado`), observacoes, timestamps.
+
+Nas telas administrativas, a identificação do contrato é o número
+amigável seguido do nome do condomínio, com um espaço entre eles:
+`2026-001 Nome do condomínio`. A palavra Contrato não entra nessa
+identificação, nem parênteses ou outro separador. O valor gravado em
+`numero_contrato` continua sendo só o número. A busca da lista de
+contratos encontra o número, o nome do condomínio e a identificação
+completa.
 
 No MVP todo contrato é mensal. Não existe tipo `avulso`. Duração
 configurável; cenários comuns 12/36/48 meses. `data_inicio_contrato` é
@@ -1087,6 +1095,12 @@ comprovante e confirmação do síndico permanecem. Visitas que já tinham
 comprovante liberado e ainda aguardavam administração passam a
 realizada, só no status. A alteração direta do status continua bloqueada.
 Esta versão foi migrada e publicada em produção em 2 de dezembro de 2026.
+A versão 1.27 apresenta o contrato nas telas administrativas como o
+número seguido do nome do condomínio: 2026-001 Nome do condomínio. O
+número gravado permanece. A busca de contratos encontra o número, o
+nome do condomínio e a identificação completa. PDFs, numeração e regras
+contratuais permanecem. Esta versão foi implementada e testada no
+laboratório. Não foi migrada nem publicada em produção.
 
 **Antes de implementar**, audite o repositório atual e informe:
 

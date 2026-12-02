@@ -47,8 +47,7 @@ export default async function ContratoPage({
   return (
     <Painel atual="contratos">
       <Passos atual="contrato" contratoId={contrato.id} equipamentos={quantidadeEquipamentos} gerada={contrato.programacao_gerada} />
-      <h1>{rotuloContrato(contrato.numero_contrato)}</h1>
-      <p className="subtitulo">{contrato.condominio_nome}</p>
+      <h1>{rotuloContrato(contrato.numero_contrato, contrato.condominio_nome)}</h1>
       <Orientacao texto={guia.texto} href={href} rotulo={guia.rotulo ?? undefined} />
       <Avisos erro={query.erro} salvo={query.salvo} />
       {resumo ? <ResumoVisitas resumo={resumo} /> : null}

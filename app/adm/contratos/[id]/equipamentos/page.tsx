@@ -36,9 +36,7 @@ export default async function EquipamentosContratoPage({
     <Painel atual="contratos">
       <Passos atual="equipamentos" contratoId={contrato.id} equipamentos={equipamentos.linhas.length} gerada={contrato.programacao_gerada} />
       <h1>Equipamentos do contrato</h1>
-      <p className="subtitulo">
-        {rotuloContrato(contrato.numero_contrato)} · {contrato.condominio_nome}
-      </p>
+      <p className="subtitulo">{rotuloContrato(contrato.numero_contrato, contrato.condominio_nome)}</p>
       <Orientacao texto={guia.texto} href={href} rotulo={guia.rotulo ?? undefined} />
       <Avisos erro={query.erro} salvo={query.salvo} />
       {equipamentos.erro ? (

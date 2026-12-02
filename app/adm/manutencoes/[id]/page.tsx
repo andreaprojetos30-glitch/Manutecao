@@ -126,7 +126,7 @@ export default async function ManutencaoPage({
         {visita.numero_contrato ? (
           <div>
             <dt>Contrato</dt>
-            <dd>{rotuloContrato(visita.numero_contrato)}</dd>
+            <dd>{rotuloContrato(visita.numero_contrato, visita.condominio_nome)}</dd>
           </div>
         ) : null}
       </dl>

@@ -1,6 +1,6 @@
 import { clienteAdm } from '@/lib/adm'
 import { combinaBusca, idValido, termoBusca } from '@/lib/cadastros'
-import { situacaoContrato, statusDaSituacao, type SituacaoContrato, type StatusContrato } from '@/lib/contratos'
+import { rotuloContrato, situacaoContrato, statusDaSituacao, type SituacaoContrato, type StatusContrato } from '@/lib/contratos'
 
 export type ContratoLista = {
   id: string
@@ -101,7 +101,13 @@ export async function listarContratos(q: string | undefined, situacaoValor: stri
       data_inicio_manutencao: linha.data_inicio_manutencao,
       status: statusContrato(linha.status),
     }))
-    .filter((linha) => combinaBusca(alvo, [linha.numero_contrato, linha.condominio_nome]))
+    .filter((linha) =>
+      combinaBusca(alvo, [
+        linha.numero_contrato,
+        linha.condominio_nome,
+        rotuloContrato(linha.numero_contrato, linha.condominio_nome),
+      ]),
+    )
 
   return { erro: null, linhas, termo, situacao, limite: (data ?? []).length === 200 }
 }
