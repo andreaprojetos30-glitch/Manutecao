@@ -2,7 +2,7 @@
 
 ## Documento Mestre de Desenvolvimento — MVP
 
-**Versão:** 1.27
+**Versão:** 1.28
 **Status:** Fonte de verdade para desenvolvimento
 **Empresa:** ELEVA
 
@@ -716,6 +716,13 @@ Tratamento da ocorrência; Histórico; Relatórios/PDFs.
 Supabase Auth preferencial. Sem autocadastro público. O perfil
 operacional é gravado na liberação administrativa e só aceita `admin`
 ou `prestador`. Ausência de perfil válido não recebe área operacional.
+Cada administrador entra com a própria conta. A tela inicial cumprimenta
+pelo nome dessa conta, e os históricos administrativos mostram o mesmo
+nome. Sair encerra só o dispositivo atual, então duas contas podem
+trabalhar ao mesmo tempo. A senha de uma conta nova é escolhida pela
+própria pessoa, num link de recuperação individual, temporário e de uso
+único. A página desse link grava apenas a senha da sessão de recuperação.
+Ela não cria usuário, não altera perfil e não consulta a operação.
 
 RLS/políticas por perfil. Prestador só acessa dados necessários às
 visitas atribuídas. ADM acessa operação completa. Não confiar em
@@ -1101,6 +1108,16 @@ número gravado permanece. A busca de contratos encontra o número, o
 nome do condomínio e a identificação completa. PDFs, numeração e regras
 contratuais permanecem. Esta versão foi implementada e testada no
 laboratório. Não foi migrada nem publicada em produção.
+A versão 1.28 identifica cada administrador pelo próprio nome na tela
+inicial e nos históricos. O acesso existente conserva e-mail, senha e
+perfil. Uma segunda conta administrativa define a própria senha por um
+link de recuperação individual, temporário e de uso único. A página
+desse link só grava a senha dessa sessão: não cria usuário, não altera
+permissão e não consulta dados operacionais. O cadastro público
+permanece desabilitado. As sessões de dispositivos diferentes continuam
+independentes. A conta da Priscila não foi criada em produção.
+Esta versão foi implementada e testada no laboratório. Não foi migrada
+nem publicada em produção.
 
 **Antes de implementar**, audite o repositório atual e informe:
 

@@ -12,11 +12,12 @@ const mensagens: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erro?: string }>
+  searchParams: Promise<{ erro?: string; aviso?: string }>
 }) {
   const params = await searchParams
   const configurado = supabaseConfigurado()
   const erro = params.erro ? mensagens[params.erro] : null
+  const senhaDefinida = params.aviso === 'senha'
 
   return (
     <Moldura>
@@ -27,6 +28,7 @@ export default async function LoginPage({
           <p className="aviso">{mensagens.config}</p>
         ) : null}
         {erro && configurado ? <p className="aviso">{erro}</p> : null}
+        {senhaDefinida ? <p className="nota">Senha definida. Entre com seu e-mail e a nova senha.</p> : null}
         <form action={entrar}>
           <label>
             E-mail

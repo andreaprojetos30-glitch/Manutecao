@@ -42,7 +42,7 @@ export async function entrar(formData: FormData) {
 export async function sair() {
   if (supabaseConfigurado()) {
     const supabase = await createClient()
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
   }
   redirect('/login')
 }

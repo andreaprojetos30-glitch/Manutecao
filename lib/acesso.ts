@@ -18,6 +18,10 @@ function caminhoConfirmacao(pathname: string) {
   return pathname === '/c' || pathname.startsWith('/c/')
 }
 
+function caminhoDefinirSenha(pathname: string) {
+  return pathname === '/definir-senha'
+}
+
 export function redirecionar(opts: {
   autenticado: boolean
   perfil: string | null | undefined
@@ -27,7 +31,7 @@ export function redirecionar(opts: {
   const { autenticado, pathname } = opts
   const destino = destinoOperacional(opts.perfil, opts.ativo)
 
-  if (caminhoAtivacao(pathname) || caminhoConfirmacao(pathname)) return null
+  if (caminhoAtivacao(pathname) || caminhoConfirmacao(pathname) || caminhoDefinirSenha(pathname)) return null
 
   if (!autenticado) {
     if (pathname === '/login') return null
