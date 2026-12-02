@@ -1106,8 +1106,8 @@ A versão 1.27 apresenta o contrato nas telas administrativas como o
 número seguido do nome do condomínio: 2026-001 Nome do condomínio. O
 número gravado permanece. A busca de contratos encontra o número, o
 nome do condomínio e a identificação completa. PDFs, numeração e regras
-contratuais permanecem. Esta versão foi implementada e testada no
-laboratório. Não foi migrada nem publicada em produção.
+contratuais permanecem. Não houve migração de banco. Esta versão foi
+publicada em produção em 2 de dezembro de 2026.
 A versão 1.28 identifica cada administrador pelo próprio nome na tela
 inicial e nos históricos. O acesso existente conserva e-mail, senha e
 perfil. Uma segunda conta administrativa define a própria senha por um
@@ -1115,9 +1115,12 @@ link de recuperação individual, temporário e de uso único. A página
 desse link só grava a senha dessa sessão: não cria usuário, não altera
 permissão e não consulta dados operacionais. O cadastro público
 permanece desabilitado. As sessões de dispositivos diferentes continuam
-independentes. A conta da Priscila não foi criada em produção.
-Esta versão foi implementada e testada no laboratório. Não foi migrada
-nem publicada em produção.
+independentes. A identificação existente passou a ADM - Andrea, com o
+mesmo e-mail, a mesma senha e o mesmo acesso. A conta da Priscila não
+foi criada: o plano atual do Supabase não permite trocar o modelo de
+e-mail, e o modelo padrão não abre a página de definição de senha.
+Não houve migração de banco. Esta versão foi publicada em produção em
+2 de dezembro de 2026. Os registros fictícios permanecem.
 
 **Antes de implementar**, audite o repositório atual e informe:
 
