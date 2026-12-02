@@ -2,7 +2,7 @@
 
 ## Documento Mestre de Desenvolvimento — MVP
 
-**Versão:** 1.25
+**Versão:** 1.26
 **Status:** Fonte de verdade para desenvolvimento
 **Empresa:** ELEVA
 
@@ -257,7 +257,11 @@ Status da visita:
 - Ao finalizar, tudo OK ou somente ocorrências resolvidas no local vira
   `realizada`.
 - Ao finalizar, pelo menos uma ocorrência não resolvida vira
-  `aguardando_administracao`.
+  `aguardando_administracao`. A visita permanece nesse status até o ADM
+  liberar o comprovante, com a ressalva obrigatória.
+- A liberação do comprovante passa essa visita para `realizada`,
+  qualquer que seja a situação da ocorrência. A ocorrência continua
+  aberta até a ELEVA resolvê-la.
 - `cancelada` somente pelo ADM, e somente em manutenção avulsa que ainda
   não esteja realizada, aguardando administração ou cancelada. Visita
   preventiva do contrato não usa este status. Corretiva e retorno também
@@ -300,7 +304,9 @@ passar por todos. Nasce `resolvida` quando foi resolvida no local, e
 `aberta` quando não foi. Na Fase 5A o ADM escolhe, dentro da própria
 manutenção: Em análise, Aguardando orçamento, Aguardando aprovação do
 condomínio, Aguardando execução, Retorno técnico programado ou
-Resolvida. Essa situação não substitui o status da visita.
+Resolvida. Essa situação não substitui o status da visita. A visita
+só passa de aguardando administração para realizada quando o comprovante
+é liberado.
 
 Classificações previstas, apenas informativas: Contratual; Corretiva;
 Corretiva complementar/retorno; Corretiva fora de contrato/com custo.
@@ -361,7 +367,9 @@ O resumo da ficha mostra:
 - próxima visita.
 
 Realizada pelo sistema é a preventiva concluída no aplicativo, com
-status `realizada` ou `aguardando_administracao`. Restante é a
+status `realizada` ou `aguardando_administracao`. A passagem de
+aguardando administração para realizada, na liberação do comprovante,
+não altera essa contagem nem a numeração da visita. Restante é a
 preventiva ainda `programada` ou `em_execucao`. A próxima é a de menor
 número entre as restantes, com a data atual daquela visita. Antes da
 geração, as restantes são as que serão programadas e a próxima usa a
@@ -557,9 +565,12 @@ ocorrência, voltar para OK, alterar descrição, foto ou a resposta de
 resolvida no local. A correção não duplica o item nem a ocorrência.
 A finalização continua gravando o status, a data e, quando a visita não
 tem pendência, o comprovante. Pendência não resolvida continua indo
-para aguardando administração, e o comprovante continua esperando o ADM.
-Esses passos acontecem antes de a ficha sair do celular. Em seguida o
-prestador vê a confirmação de conclusão e volta para Minhas Manutenções.
+para aguardando administração, e o comprovante continua esperando a
+ressalva do ADM. Esses passos acontecem antes de a ficha sair do celular.
+Em seguida o prestador vê a confirmação de conclusão e volta para
+Minhas Manutenções. Sem a ressalva, a visita permanece aguardando
+administração. Quando o ADM libera o comprovante, a visita passa a
+realizada e a ocorrência permanece com a ELEVA até a resolução.
 Depois de finalizada, cancelada ou aguardando administração, o prestador
 não abre e não edita a ficha.
 
@@ -586,6 +597,10 @@ bloquear edição normal pelo prestador.
   `realizada`.
 - Pelo menos uma ocorrência não resolvida: status
   `aguardando_administracao` e a pendência segue para o ADM.
+- Sem a ressalva do ADM, o comprovante não sai e a visita continua
+  aguardando administração.
+- Com a ressalva, a liberação do comprovante passa a visita para
+  `realizada`. A situação da ocorrência não muda com essa passagem.
 
 ADM pode corrigir com rastreabilidade. Cancelar a visita é ação
 exclusiva do ADM.
@@ -669,7 +684,10 @@ pode conter uma ressalva redigida exclusivamente pelo ADM, na seção
 Observação da administração. Essa ressalva é obrigatória para liberar o
 comprovante nesse caso e não aparece na conclusão normal. Nunca copiar
 automaticamente para o PDF descrição, foto, providência, solução ou
-qualquer outra informação técnica das ocorrências.
+qualquer outra informação técnica das ocorrências. Essa liberação
+conclui a visita como realizada. O arquivo, a ressalva, a confirmação
+do síndico e o registro do prestador permanecem. A ocorrência técnica
+não é encerrada por essa passagem.
 
 O PDF usa a mesma identidade visual da seção 5.
 
@@ -1061,6 +1079,14 @@ e na leitura do banco. Ao concluir, o celular mostra a confirmação e
 volta à listagem. A finalização, o status, o saldo, o comprovante, a
 ocorrência e a confirmação do síndico permanecem. O ADM conserva o
 histórico. Esta versão foi migrada e publicada em produção em 2 de dezembro de 2026.
+A versão 1.26 libera o comprovante e, nesse momento, passa a visita de
+aguardando administração para realizada. Sem a ressalva obrigatória, a
+visita continua aguardando. A ocorrência permanece na situação definida
+pela ELEVA e pode continuar aberta. Saldo, numeração, histórico,
+comprovante e confirmação do síndico permanecem. Visitas que já tinham
+comprovante liberado e ainda aguardavam administração passam a
+realizada, só no status. A alteração direta do status continua bloqueada.
+Esta versão foi migrada e publicada em produção em 2 de dezembro de 2026.
 
 **Antes de implementar**, audite o repositório atual e informe:
 
