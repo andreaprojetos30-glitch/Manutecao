@@ -1060,7 +1060,7 @@ administração também deixam de abrir pelo endereço direto, no servidor
 e na leitura do banco. Ao concluir, o celular mostra a confirmação e
 volta à listagem. A finalização, o status, o saldo, o comprovante, a
 ocorrência e a confirmação do síndico permanecem. O ADM conserva o
-histórico. Esta versão ainda não foi migrada nem publicada em produção.
+histórico. Esta versão foi migrada e publicada em produção em 2 de dezembro de 2026.
 
 **Antes de implementar**, audite o repositório atual e informe:
 
