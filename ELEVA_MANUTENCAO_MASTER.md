@@ -1122,7 +1122,15 @@ conta ADM - Priscila foi criada em produção em 2 de dezembro de 2026,
 com o e-mail contato.elevafitness1@gmail.com, perfil administrativo e
 status ativo. As permissões são as do perfil admin, as mesmas da Andrea.
 Não houve migração de banco. Esta versão foi publicada em produção em
-2 de dezembro de 2026. Os registros fictícios permanecem.
+2 de dezembro de 2026.
+Na mesma data, depois da validação dos acessos ADM - Andrea e ADM - Priscila
+e da identificação visual dos contratos, os registros fictícios foram
+excluídos da produção. A cópia de restauração é a de 2 de dezembro de 2026,
+às 21:26, e permanece íntegra. Permanecem os dois administradores, com
+credenciais e acessos, o catálogo de nove equipamentos, a configuração do
+sistema, a estrutura, as funções, as políticas, as migrações e os buckets.
+O contador de contratos de 2026 voltou a zero, para que o primeiro contrato
+oficial seja 2026-001. A operação oficial aguarda validação.
 
 **Antes de implementar**, audite o repositório atual e informe:
 
