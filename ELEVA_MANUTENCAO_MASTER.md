@@ -1,9 +1,9 @@
 # ELEVA MANUTENÇÃO
 
-## Documento Mestre de Desenvolvimento — MVP
+## Documento Mestre — MVP concluído
 
 **Versão:** 1.28
-**Status:** Fonte de verdade para desenvolvimento
+**Status:** Em operação oficial desde 2 de dezembro de 2026
 **Empresa:** ELEVA
 
 ## 1. Instrução principal
@@ -812,7 +812,9 @@ Relatórios gerenciais avançados; custos por ocorrência; IA para
 padronização; áudio; portal do síndico; aprovação online de orçamento;
 WhatsApp avançado; dashboards financeiros; orçamento completo; BI; push;
 assinatura eletrônica; estoque/peças. Contrato avulso e autocadastro
-público também ficam de fora.
+público também ficam de fora. Depois do início oficial da v1.28, o
+planejamento vigente é somente o da seção 31. Comunicados e relatórios
+gerenciais permanecem fora desse planejamento.
 
 ## 26. Arquitetura sugerida
 
@@ -1130,23 +1132,26 @@ excluídos da produção. A cópia de restauração é a de 2 de dezembro de 202
 credenciais e acessos, o catálogo de nove equipamentos, a configuração do
 sistema, a estrutura, as funções, as políticas, as migrações e os buckets.
 O contador de contratos de 2026 voltou a zero, para que o primeiro contrato
-oficial seja 2026-001. A operação oficial aguarda validação.
+oficial seja 2026-001.
 
-**Antes de implementar**, audite o repositório atual e informe:
+## 31. Início oficial da operação
 
-1. stack existente;
-2. estrutura de arquivos;
-3. integrações configuradas;
-4. estado do Supabase;
-5. o que pode ser reaproveitado;
-6. conflitos entre código atual e documento mestre;
-7. plano de implementação por fases.
+Em 2 de dezembro de 2026, a ELEVA concluiu as validações finais e as
+aprovou. O MVP da ELEVA Manutenção v1.28 está concluído e liberado para
+utilização com dados reais. Esta etapa está encerrada.
 
-Não implemente tudo de uma vez. Após a auditoria, comece somente pela
-**Fase 1 — Fundação**.
+A partir desta data, todo dado cadastrado em produção é dado oficial da
+ELEVA. Nenhum teste pode ser realizado em produção sem autorização
+expressa.
 
-Preserve migrations versionadas e segurança por perfil. A aplicação deve
-ser mobile-first para o prestador e eficiente no desktop para o ADM.
+As únicas evoluções futuras registradas são:
+
+1. Ocorrência avulsa.
+2. Agenda visual de manutenções, com identificação por prestador.
+
+Comunicados e relatórios gerenciais estão fora do planejamento atual.
+Nenhuma outra evolução está autorizada. Código, banco e configurações
+permanecem como foram liberados nesta versão.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,
@@ -1158,6 +1163,3 @@ navegação ou abertura de formulário pode criar registros vazios.
 
 Quando houver decisão de negócio não definida, pare e pergunte antes de
 implementar.
-
-Ao concluir cada fase, execute os testes aplicáveis, descreva o que foi
-feito e aguarde validação antes de mudanças estruturais.
