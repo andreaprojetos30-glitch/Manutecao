@@ -2,8 +2,8 @@
 
 ## Documento Mestre — MVP concluído
 
-**Versão:** 1.28
-**Status:** Em operação oficial desde 2 de dezembro de 2026
+**Versão:** 1.29
+**Status:** Publicada em 7 de dezembro de 2026, aguardando validação prática. Operação oficial desde 2 de dezembro de 2026.
 **Empresa:** ELEVA
 
 ## 1. Instrução principal
@@ -1133,6 +1133,17 @@ credenciais e acessos, o catálogo de nove equipamentos, a configuração do
 sistema, a estrutura, as funções, as políticas, as migrações e os buckets.
 O contador de contratos de 2026 voltou a zero, para que o primeiro contrato
 oficial seja 2026-001.
+A versão 1.29 cria a manutenção corretiva pelo ADM. Ela exige condomínio
+ativo, contrato ativo desse condomínio, data, prestador ativo e ao menos
+um equipamento ativo do contrato. A visita nasce programada, com origem
+manual, sem numeração de visita e sem liberação de execução. Não consome
+o saldo contratual. A agenda separa Programação e Finalizadas. Na
+programação ficam as que aguardam administração e as programadas ou em
+execução. Nas finalizadas, realizadas e canceladas ficam separadas. Cada
+grupo se organiza por mês. A migração apenas criou a função de criação.
+Nenhum registro oficial foi incluído, alterado ou excluído. Esta versão
+foi migrada e publicada em produção em 7 de dezembro de 2026 e aguarda
+validação prática.
 
 ## 31. Início oficial da operação
 
@@ -1150,8 +1161,10 @@ As únicas evoluções futuras registradas são:
 2. Agenda visual de manutenções, com identificação por prestador.
 
 Comunicados e relatórios gerenciais estão fora do planejamento atual.
-Nenhuma outra evolução está autorizada. Código, banco e configurações
-permanecem como foram liberados nesta versão.
+A versão 1.29 foi autorizada depois deste início oficial, migrada e
+publicada em 7 de dezembro de 2026, e aguarda validação prática. As duas
+evoluções acima permanecem pendentes. Fora delas e da versão 1.29,
+nenhuma outra evolução está autorizada.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,
