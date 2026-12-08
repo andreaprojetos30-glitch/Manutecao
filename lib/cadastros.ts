@@ -368,6 +368,7 @@ export function textoSalvo(codigo: string | undefined) {
   if (codigo === 'sindico') return 'Síndico registrado. O anterior permanece no histórico.'
   if (codigo === 'destinatario') return 'Responsável indicado. Os links pendentes deste condomínio deixaram de valer.'
   if (codigo === 'destinatario-sindico') return 'Os comprovantes voltam para o síndico ativo. Os links pendentes deixaram de valer.'
+  if (codigo === 'corretiva') return 'Manutenção corretiva criada.'
   if (codigo === 'avulsa') return 'Manutenção avulsa criada.'
   if (codigo === 'reagendada') return 'Data da visita alterada.'
   if (codigo === 'execucao') return 'Execução liberada para o prestador.'

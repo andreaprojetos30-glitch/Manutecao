@@ -97,6 +97,40 @@ function pendenteAtrasada(item: ItemOrdemManutencao, hoje: string) {
   return item.registro_anterior !== true && visitaAtrasada(item.status, item.data_programada_atual, hoje)
 }
 
+export type AreaManutencoes = 'programacao' | 'finalizadas'
+
+export function areaManutencoes(status: string): AreaManutencoes {
+  return status === 'realizada' || status === 'cancelada' ? 'finalizadas' : 'programacao'
+}
+
+export function dataDaAgenda(item: ItemOrdemManutencao) {
+  return item.status === 'realizada' ? item.data_realizada ?? dataExibida(item) : dataExibida(item)
+}
+
+const mesDaAgenda = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+export function agruparManutencoesPorMes<T extends ItemOrdemManutencao>(
+  linhas: readonly T[],
+  ordem: 'crescente' | 'decrescente',
+) {
+  const meses = new Map<string, T[]>()
+  for (const linha of linhas) {
+    const mes = dataDaAgenda(linha).slice(0, 7)
+    const grupo = meses.get(mes)
+    if (grupo) grupo.push(linha)
+    else meses.set(mes, [linha])
+  }
+  return [...meses].sort(([a], [b]) => ordem === 'crescente' ? a.localeCompare(b) : b.localeCompare(a))
+    .map(([mes, visitas]) => {
+      const titulo = mesDaAgenda.format(new Date(`${mes}-01T00:00:00Z`))
+      return {
+        mes,
+        titulo: titulo[0].toUpperCase() + titulo.slice(1),
+        visitas: ordem === 'crescente' ? visitas : visitas.sort((a, b) => dataDaAgenda(b).localeCompare(dataDaAgenda(a))),
+      }
+    })
+}
+
 export function fraseManutencaoPdf(tipo: string, numero: number | null, total: number | null, dataRealizada: string | null) {
   if (tipo !== 'preventiva' || !numero || numero < 1 || !total || total < 1) return null
   const data = dataHumana(dataRealizada)
@@ -177,6 +211,9 @@ export function mensagemManutencao(message: string) {
   const conhecidas = [
     'Somente o ADM pode reagendar',
     'Somente o ADM cria manutenção avulsa',
+    'Somente o ADM cria manutenção corretiva',
+    'Selecione um contrato ativo deste condomínio',
+    'Selecione os equipamentos ativos do contrato',
     'Só é possível reagendar uma visita programada',
     'Visita não encontrada',
     'Informe uma data diferente da atual',
@@ -312,7 +349,7 @@ export function mensagemManutencao(message: string) {
   if (/registrar_tratamento_ocorrencia|programar_retorno_ocorrencia|registrar_comprovante|situacao_liberacao_comprovante/i.test(message)) {
     return 'O tratamento da ocorrência ainda não está disponível. Aplique a atualização do banco.'
   }
-  if (/reagendar_visita|criar_manutencao_avulsa|excluir_manutencao_avulsa|cancelar_manutencao|could not find the function/i.test(message)) {
+  if (/reagendar_visita|criar_manutencao_(?:avulsa|corretiva)|excluir_manutencao_avulsa|cancelar_manutencao|could not find the function/i.test(message)) {
     return 'A agenda ainda não está disponível. Aplique a atualização do banco.'
   }
   if (/row-level security|permission denied/i.test(message)) return 'Sem permissão para esta alteração.'

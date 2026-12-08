@@ -5,13 +5,13 @@ import { ListaAcompanhamento } from '@/app/adm/manutencoes/ListaAcompanhamento'
 import { PainelAcompanhamento } from '@/app/adm/manutencoes/PainelAcompanhamento'
 import { dataHumana, hojeIso, termoBusca } from '@/lib/cadastros'
 import { opcoesPrestador } from '@/lib/consultas-contrato'
-import { listarManutencoes } from '@/lib/consultas-manutencao'
+import { listarManutencoes, type VisitaLista } from '@/lib/consultas-manutencao'
 import { lerFatosAcompanhamento } from '@/lib/acompanhamento-comprovante-dados'
 import {
   montarListaAcompanhamento,
   situacaoAcompanhamento,
 } from '@/lib/acompanhamento-comprovante'
-import { rotuloManutencao, textoLiberacaoAgenda, textoManutencoes, visitaAtrasada } from '@/lib/manutencoes'
+import { agruparManutencoesPorMes, areaManutencoes, dataDaAgenda, rotuloManutencao, textoLiberacaoAgenda, textoManutencoes, visitaAtrasada, type AreaManutencoes } from '@/lib/manutencoes'
 import { rotuloStatusVisita } from '@/lib/contratos'
 
 export const metadata = { title: 'Manutenções · ELEVA Manutenção' }
@@ -19,9 +19,12 @@ export const metadata = { title: 'Manutenções · ELEVA Manutenção' }
 export default async function ManutencoesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; prestador?: string; de?: string; ate?: string; acompanhamento?: string; erro?: string; salvo?: string }>
+  searchParams: Promise<{ q?: string; status?: string; area?: string; prestador?: string; de?: string; ate?: string; acompanhamento?: string; erro?: string; salvo?: string }>
 }) {
   const params = await searchParams
+  const area = params.area === 'finalizadas' || params.area === 'programacao'
+    ? params.area
+    : areaManutencoes(params.status ?? '')
   const modo = situacaoAcompanhamento(params.acompanhamento)
   const leitura = await lerFatosAcompanhamento()
   const acompanhamentoAtivo = leitura.estado === 'ok' && leitura.fatos.ativado
@@ -38,7 +41,7 @@ export default async function ManutencoesPage({
   const [lista, prestadores] = mostrandoAcompanhamento
     ? [null, []] as const
     : await Promise.all([
-        listarManutencoes(params),
+        listarManutencoes(area, params),
         opcoesPrestador(listaPrestadorAtual(params.prestador)),
       ])
   const hoje = hojeIso()
@@ -48,10 +51,10 @@ export default async function ManutencoesPage({
       <div className="topo">
         <h1>Manutenções</h1>
         <a className="botao" href="/adm/manutencoes/nova">
-          Nova manutenção avulsa
+          Nova manutenção
         </a>
       </div>
-      <p className="nota">Visitas do contrato e manutenções avulsas. Uma data alterada não move as outras.</p>
+      <p className="nota">Consulte a programação e o histórico de manutenções.</p>
       <Avisos erro={params.erro} salvo={params.salvo} />
       {leitura.estado === 'indisponivel' ? (
         <p className="nota">O acompanhamento ainda não está disponível neste ambiente.</p>
@@ -72,7 +75,12 @@ export default async function ManutencoesPage({
               {lista.erro}
             </p>
           ) : null}
+          <nav aria-label="Áreas de manutenções" className="acoes">
+            <a className={area === 'programacao' ? 'botao' : 'botao botao-secundario'} aria-current={area === 'programacao' ? 'page' : undefined} href={linkArea('programacao', params)}>Programação</a>
+            <a className={area === 'finalizadas' ? 'botao' : 'botao botao-secundario'} aria-current={area === 'finalizadas' ? 'page' : undefined} href={linkArea('finalizadas', params)}>Finalizadas</a>
+          </nav>
           <BuscaManutencao
+            area={area}
             q={lista?.termo ?? ''}
             status={lista?.status ?? 'todos'}
             prestador={lista?.prestador ?? 'todos'}
@@ -83,14 +91,67 @@ export default async function ManutencoesPage({
           <p className="contador" role="status">
             {textoManutencoes(lista?.linhas.length ?? 0)}
           </p>
-          {lista?.limite ? <p className="limite">Há mais resultados. Refine a busca.</p> : null}
-          {lista && lista.linhas.length === 0 ? <p className="vazio">Nenhuma manutenção encontrada.</p> : null}
+          {lista && !lista.erro && lista.linhas.length === 0 ? <p className="vazio">Nenhuma manutenção encontrada.</p> : null}
+          {area === 'programacao' && lista ? (
+            <>
+              <GruposManutencao
+                titulo="Aguardando administração"
+                visitas={lista.linhas.filter((item) => item.status === 'aguardando_administracao')}
+                hoje={hoje}
+                abrirTodos
+              />
+              <GruposManutencao
+                titulo="Programadas e em execução"
+                visitas={lista.linhas.filter((item) => item.status !== 'aguardando_administracao')}
+                hoje={hoje}
+                expandirBusca={Boolean(lista.termo)}
+              />
+            </>
+          ) : null}
+          {area === 'finalizadas' && lista ? (
+            <>
+              <GruposManutencao titulo="Realizadas" visitas={lista.linhas.filter((item) => item.status === 'realizada')} hoje={hoje} recentePrimeiro expandirBusca={Boolean(lista.termo)} />
+              <GruposManutencao titulo="Canceladas" visitas={lista.linhas.filter((item) => item.status === 'cancelada')} hoje={hoje} recentePrimeiro expandirBusca={Boolean(lista.termo)} />
+            </>
+          ) : null}
+        </>
+      )}
+    </Painel>
+  )
+}
+
+function linkArea(area: AreaManutencoes, params: { q?: string; prestador?: string; de?: string; ate?: string }) {
+  const busca = new URLSearchParams({ area })
+  for (const campo of ['q', 'prestador', 'de', 'ate'] as const) {
+    const valor = params[campo]
+    if (valor) busca.set(campo, valor)
+  }
+  return `/adm/manutencoes?${busca}`
+}
+
+function GruposManutencao({
+  titulo, visitas, hoje, recentePrimeiro = false, abrirTodos = false, expandirBusca = false,
+}: {
+  titulo: string
+  visitas: VisitaLista[]
+  hoje: string
+  recentePrimeiro?: boolean
+  abrirTodos?: boolean
+  expandirBusca?: boolean
+}) {
+  if (visitas.length === 0) return null
+  const meses = agruparManutencoesPorMes(visitas, recentePrimeiro ? 'decrescente' : 'crescente')
+  return (
+    <section className="agenda-grupos">
+      <h2>{titulo}</h2>
+      {meses.map(({ mes, titulo, visitas }, indice) => (
+        <details className="agenda-mes" key={mes} open={abrirTodos || expandirBusca || indice === 0 || (!recentePrimeiro && mes === hoje.slice(0, 7))}>
+          <summary><strong>{titulo}</strong><span>{textoManutencoes(visitas.length)}</span></summary>
           <ul className="lista">
-            {lista?.linhas.map((item) => {
+            {visitas.map((item) => {
               const atrasada = !item.registro_anterior && visitaAtrasada(item.status, item.data_programada_atual, hoje)
-              const quando = item.registro_anterior && item.data_realizada
-                ? `Realizada em ${dataHumana(item.data_realizada)}`
-                : dataHumana(item.data_programada_atual)
+              const data = dataHumana(dataDaAgenda(item))
+              const quando = item.status === 'realizada' && item.data_realizada ? `Realizada em ${data}` : data
               const marca = textoLiberacaoAgenda(item.status, item.registro_anterior, item.execucaoLiberada)
               return (
                 <li key={item.id}>
@@ -108,9 +169,9 @@ export default async function ManutencoesPage({
               )
             })}
           </ul>
-        </>
-      )}
-    </Painel>
+        </details>
+      ))}
+    </section>
   )
 }
 

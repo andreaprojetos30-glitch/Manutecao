@@ -116,6 +116,9 @@ await aplicar('testes-lista-prestador-aberta', ler('supabase/tests/lista-prestad
 await aplicar('conclusao-comprovante', ler('supabase/migrations/20261202180000_conclusao_comprovante.sql'))
 await aplicar('testes-conclusao-comprovante', ler('supabase/tests/conclusao-comprovante.sql'))
 
+await aplicar('criacao-manutencao-corretiva', ler('supabase/migrations/20261208100000_criacao_manutencao_corretiva.sql'))
+await aplicar('testes-criacao-manutencao-corretiva', ler('supabase/tests/criacao-manutencao-corretiva.sql'))
+
 const fim = await db.query("select status from public.manutencoes where id = '00000000-0000-4000-8000-000000000060'")
 if (fim.rows[0]?.status !== 'realizada') {
   throw new Error('A visita 0060 deveria terminar realizada')

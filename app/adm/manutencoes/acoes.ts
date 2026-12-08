@@ -91,8 +91,11 @@ export async function reagendarVisita(formData: FormData) {
   redirect(`${caminho}?salvo=reagendada`)
 }
 
-export async function criarManutencaoAvulsa(_estado: EstadoForm, formData: FormData): Promise<EstadoForm> {
-  const matrizes = formData.getAll('matriz_id').map((valor) => String(valor).trim()).filter(Boolean)
+export async function criarManutencaoManual(_estado: EstadoForm, formData: FormData): Promise<EstadoForm> {
+  const tipo = texto(formData, 'tipo')
+  if (tipo !== 'avulsa' && tipo !== 'corretiva') return { erro: 'Selecione o tipo de manutenção.' }
+  const contratoId = texto(formData, 'contrato_id').trim()
+  const matrizes = formData.getAll('equipamento_id').map((valor) => String(valor).trim()).filter(Boolean)
   const validado = validarAvulsa({
     condominioId: texto(formData, 'condominio_id').trim(),
     data: texto(formData, 'data').slice(0, 10),
@@ -101,16 +104,27 @@ export async function criarManutencaoAvulsa(_estado: EstadoForm, formData: FormD
   })
   if (validado.erro || !validado.dados) return { erro: validado.erro ?? 'Não foi possível salvar.' }
 
+  if (tipo === 'corretiva' && !idValido(contratoId)) return { erro: 'Selecione o contrato.' }
+
   const supabase = await clienteAdm()
-  const { data, error } = await supabase.rpc('criar_manutencao_avulsa', {
+  const dados = {
     p_condominio_id: validado.dados.condominioId,
     p_data: validado.dados.data,
     p_prestador_id: validado.dados.prestadorId,
-    p_matrizes: validado.dados.matrizes,
-  })
+  }
+  const { data, error } = tipo === 'corretiva'
+    ? await supabase.rpc('criar_manutencao_corretiva', {
+        ...dados,
+        p_contrato_id: contratoId,
+        p_equipamentos: validado.dados.matrizes,
+      })
+    : await supabase.rpc('criar_manutencao_avulsa', {
+        ...dados,
+        p_matrizes: validado.dados.matrizes,
+      })
   if (error || typeof data !== 'string' || !idValido(data)) return { erro: mensagemManutencao(error?.message ?? '') }
   atualizar(data)
-  redirect(`/adm/manutencoes/${data}?salvo=avulsa`)
+  redirect(`/adm/manutencoes/${data}?salvo=${tipo}`)
 }
 
 export async function registrarTratamentoOcorrencia(formData: FormData) {

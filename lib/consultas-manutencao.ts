@@ -1,7 +1,7 @@
 import { clienteAdm } from '@/lib/adm'
 import { caminhoComprovante } from '@/lib/comprovante-armazenamento'
 import { combinaBusca, hojeIso, idValido, termoBusca } from '@/lib/cadastros'
-import { filtroPrestadorVisita, filtroStatusVisita, ordenarManutencoes, periodoVisitas, type FiltroPrestador, type FiltroStatusVisita } from '@/lib/manutencoes'
+import { areaManutencoes, filtroPrestadorVisita, filtroStatusVisita, ordenarManutencoes, periodoVisitas, type AreaManutencoes, type FiltroPrestador, type FiltroStatusVisita } from '@/lib/manutencoes'
 
 export type VisitaLista = {
   id: string
@@ -96,9 +96,9 @@ function primeiroRelacionado<T>(valor: T | T[] | null) {
   return valor
 }
 
-const LIMITE = 400
+const TAMANHO_LOTE = 400
 
-export async function listarManutencoes(params: {
+export async function listarManutencoes(area: AreaManutencoes, params: {
   q?: string
   status?: string
   prestador?: string
@@ -106,7 +106,8 @@ export async function listarManutencoes(params: {
   ate?: string
 }) {
   const termo = termoBusca(params.q)
-  const status = filtroStatusVisita(params.status)
+  const solicitado = filtroStatusVisita(params.status)
+  const status: FiltroStatusVisita = solicitado !== 'todos' && areaManutencoes(solicitado) === area ? solicitado : 'todos'
   const prestador = filtroPrestadorVisita(params.prestador)
   const periodo = periodoVisitas(params.de, params.ate)
   if (periodo.erro) {
@@ -118,7 +119,6 @@ export async function listarManutencoes(params: {
       prestador,
       inicio: periodo.inicio,
       fim: periodo.fim,
-      limite: false,
     }
   }
 
@@ -127,21 +127,30 @@ export async function listarManutencoes(params: {
     .from('manutencoes')
     .select('id, tipo, numero_visita, data_programada_atual, data_realizada, registro_anterior, status, execucao_liberada_em, prestador_id, condominios(nome), prestadores(nome), contratos(quantidade_visitas)')
     .order('data_programada_atual', { ascending: true })
-    .limit(LIMITE)
+    .order('id')
 
   if (status !== 'todos') consulta = consulta.eq('status', status)
+  else consulta = consulta.in('status', area === 'finalizadas'
+    ? ['realizada', 'cancelada']
+    : ['aguardando_administracao', 'programada', 'em_execucao'])
   if (prestador === 'sem') consulta = consulta.is('prestador_id', null)
   if (prestador !== 'todos' && prestador !== 'sem') consulta = consulta.eq('prestador_id', prestador)
-  if (periodo.inicio) consulta = consulta.gte('data_programada_atual', periodo.inicio)
-  if (periodo.fim) consulta = consulta.lte('data_programada_atual', periodo.fim)
-
-  const { data, error } = await consulta
-  if (error) {
-    console.error(error)
-    return { erro: 'Não foi possível carregar as manutenções.', linhas: [] as VisitaLista[], termo, status, prestador, inicio: periodo.inicio, fim: periodo.fim, limite: false }
+  if (area === 'finalizadas' && (periodo.inicio || periodo.fim)) {
+    const limites = (campo: string) => [
+      periodo.inicio && `${campo}.gte.${periodo.inicio}`,
+      periodo.fim && `${campo}.lte.${periodo.fim}`,
+    ].filter(Boolean).join(',')
+    consulta = consulta.or(
+      `and(status.eq.realizada,data_realizada.not.is.null,${limites('data_realizada')}),`
+      + `and(data_realizada.is.null,${limites('data_programada_atual')}),`
+      + `and(status.eq.cancelada,${limites('data_programada_atual')})`,
+    )
+  } else {
+    if (periodo.inicio) consulta = consulta.gte('data_programada_atual', periodo.inicio)
+    if (periodo.fim) consulta = consulta.lte('data_programada_atual', periodo.fim)
   }
 
-  const linhas = ((data ?? []) as Array<{
+  type LinhaConsulta = {
     id: string
     tipo: string
     numero_visita: number | null
@@ -153,7 +162,19 @@ export async function listarManutencoes(params: {
     condominios: Relacao
     prestadores: Relacao
     contratos: ContratoQuantidade
-  }>)
+  }
+  const dados: LinhaConsulta[] = []
+  for (let inicio = 0; ; inicio += TAMANHO_LOTE) {
+    const { data, error } = await consulta.range(inicio, inicio + TAMANHO_LOTE - 1)
+    if (error) {
+      console.error(error)
+      return { erro: 'Não foi possível carregar as manutenções.', linhas: [] as VisitaLista[], termo, status, prestador, inicio: periodo.inicio, fim: periodo.fim }
+    }
+    dados.push(...((data ?? []) as LinhaConsulta[]))
+    if ((data ?? []).length < TAMANHO_LOTE) break
+  }
+
+  const linhas = dados
     .map((linha) => ({
       id: linha.id,
       tipo: linha.tipo,
@@ -177,7 +198,33 @@ export async function listarManutencoes(params: {
     prestador,
     inicio: periodo.inicio,
     fim: periodo.fim,
-    limite: (data ?? []).length === LIMITE,
+  }
+}
+
+export async function opcoesCorretiva() {
+  const supabase = await clienteAdm()
+  const { data, error } = await supabase
+    .from('contratos')
+    .select('id, numero_contrato, condominio_id, equipamentos_contrato(id, nome_identificacao)')
+    .eq('status', 'ativo')
+    .eq('equipamentos_contrato.ativo', true)
+    .order('numero_contrato')
+    .order('nome_identificacao', { referencedTable: 'equipamentos_contrato' })
+  if (error) {
+    console.error(error)
+    return { erro: 'Não foi possível carregar os contratos para manutenção corretiva.', linhas: [] }
+  }
+  return {
+    erro: null,
+    linhas: (data ?? []).map((contrato) => ({
+      id: contrato.id as string,
+      nome: contrato.numero_contrato as string,
+      condominioId: contrato.condominio_id as string,
+      equipamentos: contrato.equipamentos_contrato.map((item) => ({
+        id: item.id as string,
+        nome: item.nome_identificacao as string,
+      })),
+    })),
   }
 }
 

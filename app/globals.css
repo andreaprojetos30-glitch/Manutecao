@@ -600,6 +600,40 @@ a.botao.botao-secundario {
   box-shadow: inset 3px 0 0 var(--danger);
 }
 
+.nova-manutencao-dados {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.agenda-grupos {
+  margin-block: 24px;
+}
+
+.agenda-mes {
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.agenda-mes summary {
+  min-height: 44px;
+  padding: 12px 16px;
+  cursor: pointer;
+  color: var(--verde);
+}
+
+.agenda-mes summary span {
+  margin-left: 12px;
+  color: var(--muted);
+}
+
+.agenda-mes .lista {
+  margin: 0;
+  border-width: 1px 0 0;
+}
+
 .indicadores {
   display: grid;
   gap: 10px;

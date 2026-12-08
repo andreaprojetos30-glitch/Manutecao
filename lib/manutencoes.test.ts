@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import test from 'node:test'
 import { textoSalvo } from './cadastros.ts'
 import {
+  agruparManutencoesPorMes,
+  areaManutencoes,
   dataHoraHumana,
   filtroPrestadorVisita,
   filtroStatusVisita,
@@ -149,11 +151,14 @@ test('avulsa exige condomínio, data, prestador e equipamentos da lista', () => 
   assert.equal(validarAvulsa({ condominioId: condo, data: '2026-11-02', prestadorId: '', matrizes: [matriz] }).erro, 'Selecione o prestador.')
   assert.equal(validarAvulsa({ condominioId: condo, data: '2026-11-02', prestadorId: prestador, matrizes: [] }).erro, 'Selecione ao menos um equipamento.')
   const tela = fs.readFileSync('app/adm/manutencoes/page.tsx', 'utf8')
-  const avulsa = fs.readFileSync('app/adm/manutencoes/FormAvulsa.tsx', 'utf8')
+  const avulsa = fs.readFileSync('app/adm/manutencoes/FormNovaManutencao.tsx', 'utf8')
   const detalhe = fs.readFileSync('app/adm/manutencoes/[id]/page.tsx', 'utf8')
   const inicio = fs.readFileSync('app/adm/page.tsx', 'utf8')
-  assert.equal(tela.includes('Nova manutenção avulsa'), true)
+  assert.equal(tela.includes('Nova manutenção'), true)
   assert.equal(tela.includes('Atrasada'), true)
+  assert.ok(avulsa.indexOf('name="tipo"') < avulsa.indexOf('name="condominio_id"'))
+  assert.ok(avulsa.includes('<option value="avulsa">Manutenção avulsa</option>'))
+  assert.ok(avulsa.includes('<option value="corretiva">Manutenção corretiva</option>'))
   assert.equal(avulsa.includes('Visita '), false)
   assert.equal(avulsa.includes('type="checkbox"'), true)
   assert.equal(detalhe.includes('As demais datas permanecem'), true)
@@ -173,4 +178,19 @@ test('avulsa exige condomínio, data, prestador e equipamentos da lista', () => 
   assert.equal(detalhe.includes("visita.tipo === 'avulsa' && (visita.status === 'programada' || visita.status === 'em_execucao')"), true)
   assert.equal(detalhe.includes('cancelarManutencaoAvulsa'), true)
   assert.equal(inicio.includes('/adm/manutencoes'), true)
+})
+
+
+test('programação agrupa pela data atual e finalizadas pela realização', () => {
+  const programada = { id: 'p', status: 'programada', data_programada_atual: '2027-01-03', data_programada_original: '2026-12-30' }
+  const aguardando = { id: 'a', status: 'aguardando_administracao', data_programada_atual: '2026-12-01', data_realizada: '2027-01-01' }
+  const realizada = { id: 'r', status: 'realizada', data_programada_atual: '2026-12-28', data_realizada: '2027-01-02' }
+  const anterior = { id: 'h', status: 'realizada', registro_anterior: true, data_programada_atual: '2026-12-20', data_realizada: '2026-11-06' }
+  const cancelada = { id: 'c', status: 'cancelada', data_programada_atual: '2026-12-20' }
+  const visitas = [programada, aguardando, realizada, anterior, cancelada]
+  const grupos = (area: 'programacao' | 'finalizadas', ordem: 'crescente' | 'decrescente') =>
+    agruparManutencoesPorMes(visitas.filter((visita) => areaManutencoes(visita.status) === area), ordem)
+      .map(({ titulo, visitas }) => [titulo, visitas.map((visita) => visita.id)])
+  assert.deepEqual(grupos('programacao', 'crescente'), [['Dezembro de 2026', ['a']], ['Janeiro de 2027', ['p']]])
+  assert.deepEqual(grupos('finalizadas', 'decrescente'), [['Janeiro de 2027', ['r']], ['Dezembro de 2026', ['c']], ['Novembro de 2026', ['h']]])
 })

@@ -1,8 +1,9 @@
-import type { FiltroPrestador, FiltroStatusVisita } from '@/lib/manutencoes'
+import type { AreaManutencoes, FiltroPrestador, FiltroStatusVisita } from '@/lib/manutencoes'
 
 type Prestador = { id: string; nome: string }
 
 export function BuscaManutencao({
+  area,
   q,
   status,
   prestador,
@@ -10,6 +11,7 @@ export function BuscaManutencao({
   fim,
   prestadores,
 }: {
+  area: AreaManutencoes
   q: string
   status: FiltroStatusVisita
   prestador: FiltroPrestador
@@ -19,6 +21,7 @@ export function BuscaManutencao({
 }) {
   return (
     <form className="busca" action="/adm/manutencoes" method="get">
+      <input type="hidden" name="area" value={area} />
       <div className="grade">
         <label className="largo">
           Buscar
@@ -28,11 +31,18 @@ export function BuscaManutencao({
           Status
           <select name="status" defaultValue={status}>
             <option value="todos">Todos</option>
-            <option value="programada">Programada</option>
-            <option value="em_execucao">Em execução</option>
-            <option value="aguardando_administracao">Aguardando administração</option>
-            <option value="realizada">Realizada</option>
-            <option value="cancelada">Cancelada</option>
+            {area === 'programacao' ? (
+              <>
+                <option value="programada">Programada</option>
+                <option value="em_execucao">Em execução</option>
+                <option value="aguardando_administracao">Aguardando administração</option>
+              </>
+            ) : (
+              <>
+                <option value="realizada">Realizada</option>
+                <option value="cancelada">Cancelada</option>
+              </>
+            )}
           </select>
         </label>
         <label>
@@ -58,7 +68,7 @@ export function BuscaManutencao({
       </div>
       <div className="acoes">
         <button type="submit">Buscar</button>
-        <a className="botao botao-secundario" href="/adm/manutencoes">
+        <a className="botao botao-secundario" href={`/adm/manutencoes?area=${area}`}>
           Limpar
         </a>
       </div>
