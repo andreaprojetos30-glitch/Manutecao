@@ -48,12 +48,13 @@ function Figura({ nome }: { nome: PassoAtalho['figura'] }) {
 export function PassosAtalho({ passos }: { passos: PassoAtalho[] }) {
   return (
     <ol className="atalho-passos">
-      {passos.map((passo) => (
-        <li className="atalho-passo" key={passo.titulo}>
+      {passos.map((passo, indice) => (
+        <li className="atalho-passo" key={`${indice + 1}-${passo.titulo}`}>
+          <span className="atalho-numero">{indice + 1}</span>
           <span className="atalho-figura">
             <Figura nome={passo.figura} />
           </span>
-          <span>
+          <span className="atalho-texto">
             <strong>{passo.titulo}</strong>
             {passo.texto}
           </span>

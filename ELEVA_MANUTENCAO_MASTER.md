@@ -1173,6 +1173,24 @@ publicação é a de 12 de dezembro de 2026, às 10:53, e os backups anteriores
 permanecem. Esta versão foi publicada em produção em 12 de dezembro de 2026
 e aguarda validação prática com prestador já cadastrado, sem novo link de
 ativação. O retorno à versão 1.29 é a republicação do commit 71885b1.
+A orientação desse atalho foi corrigida na branch correcao-atalho-130, a
+partir do commit 9a54a0b, sem publicação e sem alteração de banco. O
+atalho continua manual: não há manifesto, service worker nem instalação
+automática. Depois do PIN, a orientação abre uma vez. Deixar para depois
+grava a dispensa só naquele navegador. Colocar na tela inicial mostra os
+passos de novo. Os passos são numerados. No Chrome: três pontos, Adicionar
+à tela inicial e Adicionar. No Safari: Compartilhar, Adicionar à Tela de
+Início e Adicionar. Dentro do WhatsApp, a tela pede para abrir no Chrome
+ou no Safari antes de criar o ícone. A sessão desse navegador interno não
+acompanha essa abertura. Uma aba do Chrome que não se identifica como
+WhatsApp continua tratada como Chrome. A validação visual no computador
+foi aprovada em 12 de dezembro de 2026. A imagem quebrada do ícone na
+primeira captura era só da demonstração local, servida fora do aplicativo.
+No código, o arquivo permanece em public/icone-atalho.png e a tela pede
+/icone-atalho.png. Não houve alteração de código por causa dessa captura,
+e a suíte não foi repetida. A suíte npm test já executada nesta correção
+aprovou 120 testes, com 0 falhas. A validação em celulares reais Android
+e iPhone permanece pendente.
 
 ## 31. Início oficial da operação
 
@@ -1194,9 +1212,11 @@ A versão 1.29 foi autorizada depois deste início oficial, migrada e
 publicada em 7 de dezembro de 2026, e aguarda validação prática. Ela
 permanece disponível para retorno no commit 71885b1. A versão 1.30, atalho
 na tela inicial do celular, foi publicada em 12 de dezembro de 2026, sem
-migração e sem alteração de dados oficiais, e aguarda validação prática com
-prestador já cadastrado. As duas evoluções acima permanecem pendentes. Fora
-delas e da versão 1.30, nenhuma outra evolução está autorizada.
+migração e sem alteração de dados oficiais. A correção da orientação está
+na branch correcao-atalho-130, aprovada visualmente no computador em 12 de
+dezembro de 2026, sem publicação. A validação em celulares reais Android e
+iPhone permanece pendente. As duas evoluções acima permanecem pendentes.
+Fora delas e da versão 1.30, nenhuma outra evolução está autorizada.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,

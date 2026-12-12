@@ -9,6 +9,7 @@ import {
   ENDERECO_PRESTADOR,
   classificarNavegador,
   linkAbrirNoChrome,
+  passosAbrirForaDoWhatsapp,
   passosCriarAtalho,
   passosSairDoWhatsapp,
   podeConsumirAtivacao,
@@ -45,6 +46,11 @@ test('o Android sai do WhatsApp pelo Chrome e o iPhone pelo Safari', () => {
   assert.equal(passosCriarAtalho('android').some((passo) => passo.titulo === 'Adicionar à tela inicial'), true)
   assert.equal(passosCriarAtalho('iphone').some((passo) => passo.texto.includes('Tela de Início')), true)
   assert.deepEqual(passosCriarAtalho('outro'), [])
+  assert.equal(passosCriarAtalho('android').length, 3)
+  assert.equal(passosCriarAtalho('iphone').length, 3)
+  assert.match(passosAbrirForaDoWhatsapp('android').map((passo) => passo.texto).join(' '), /Abrir no Chrome/)
+  assert.match(passosAbrirForaDoWhatsapp('iphone').map((passo) => passo.texto).join(' '), /Abrir no Safari/)
+  assert.deepEqual(passosAbrirForaDoWhatsapp('outro'), [])
   const link = linkAbrirNoChrome('https://manutencao.eleva.example/ativar/abcdefghijklmnopqrstuvwxyzABCDEFGHIJK123456')
   assert.match(link ?? '', /^intent:\/\/manutencao\.eleva\.example\/ativar\//)
   assert.match(link ?? '', /package=com\.android\.chrome/)
@@ -89,6 +95,13 @@ test('o atalho não vira aplicativo instalado e não troca o PIN', () => {
   assert.match(ativar, /podeConsumirAtivacao/)
   assert.match(ativar, /Chrome ou no Safari/)
   const guia = fs.readFileSync('app/prestador/GuiaAtalho.tsx', 'utf8')
+  const passos = fs.readFileSync('app/prestador/PassosAtalho.tsx', 'utf8')
   assert.match(guia, /CHAVE_ATALHO_DISPENSADO/)
   assert.match(guia, /replaceState\(null, '', '\/prestador'\)/)
+  assert.match(guia, /Deixar para depois/)
+  assert.match(guia, /Colocar na tela inicial/)
+  assert.equal(guia.includes('>Pronto<'), false)
+  assert.match(guia, /passosAbrirForaDoWhatsapp/)
+  assert.match(passos, /atalho-numero/)
+  assert.equal(/manifest|serviceWorker|beforeinstallprompt/i.test(guia), false)
 })

@@ -22,8 +22,10 @@ export default async function PrestadorPage({
 }) {
   const sessao = await exigirPrestadorOperando()
   const query = await searchParams
-  const agente = (await headers()).get('user-agent') ?? ''
-  const sistema = classificarNavegador(agente).sistema
+  const cabecalho = await headers()
+  const navegador = classificarNavegador(cabecalho.get('user-agent') ?? '')
+  const host = cabecalho.get('x-forwarded-host') ?? cabecalho.get('host') ?? ''
+  const proto = cabecalho.get('x-forwarded-proto') ?? 'https'
   const lista = await listarVisitasPrestador()
   const hoje = hojeIso()
   const abertas = lista.linhas.filter((visita) => visitaAberta(visita.status))
@@ -33,7 +35,12 @@ export default async function PrestadorPage({
       <section className="campo">
         <h1>Minhas Manutenções</h1>
         <p className="subtitulo">Olá, {sessao.nome}. Estas são as visitas atribuídas a você.</p>
-        <GuiaAtalho mostrarInicial={query.atalho === 'novo'} sistemaInicial={sistema} />
+        <GuiaAtalho
+          mostrarInicial={query.atalho === 'novo'}
+          sistemaInicial={navegador.sistema}
+          whatsappInicial={navegador.whatsapp}
+          origemInicial={host ? `${proto}://${host}` : ''}
+        />
         <Avisos erro={query.erro} salvo={query.salvo} />
         <AtualizarLista />
         {!lista.ativo ? (

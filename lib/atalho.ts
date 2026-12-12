@@ -86,18 +86,18 @@ export function passosCriarAtalho(sistema: SistemaAtalho): PassoAtalho[] {
     return [
       {
         figura: 'pontos',
-        titulo: 'Menu do Chrome',
-        texto: 'Toque nos três pontos no canto da tela.',
+        titulo: 'Três pontos',
+        texto: 'No Chrome, toque nos três pontos, no alto da tela.',
       },
       {
         figura: 'inicio',
         titulo: 'Adicionar à tela inicial',
-        texto: 'Escolha Adicionar à tela inicial.',
+        texto: 'Toque em Adicionar à tela inicial.',
       },
       {
         figura: 'adicionar',
-        titulo: 'Confirmar',
-        texto: 'Confirme. O ícone da ELEVA fica na tela inicial.',
+        titulo: 'Adicionar',
+        texto: 'Toque em Adicionar. O ícone da ELEVA fica na tela do celular.',
       },
     ]
   }
@@ -111,12 +111,54 @@ export function passosCriarAtalho(sistema: SistemaAtalho): PassoAtalho[] {
       {
         figura: 'inicio',
         titulo: 'Tela de Início',
-        texto: 'Escolha Adicionar à Tela de Início.',
+        texto: 'Toque em Adicionar à Tela de Início.',
       },
       {
         figura: 'adicionar',
         titulo: 'Adicionar',
-        texto: 'Toque em Adicionar. O ícone da ELEVA fica na tela inicial.',
+        texto: 'Toque em Adicionar. O ícone da ELEVA fica na tela do celular.',
+      },
+    ]
+  }
+  return []
+}
+
+export function passosAbrirForaDoWhatsapp(sistema: SistemaAtalho): PassoAtalho[] {
+  if (sistema === 'android') {
+    return [
+      {
+        figura: 'chrome',
+        titulo: 'Abrir no Chrome',
+        texto: 'Toque no botão verde Abrir no Chrome.',
+      },
+      {
+        figura: 'pontos',
+        titulo: 'Se continuar aqui',
+        texto: 'Toque nos três pontos e escolha Abrir no Chrome.',
+      },
+      {
+        figura: 'inicio',
+        titulo: 'Criar o ícone',
+        texto: 'No Chrome, toque nos três pontos e em Adicionar à tela inicial.',
+      },
+    ]
+  }
+  if (sistema === 'iphone') {
+    return [
+      {
+        figura: 'pontos',
+        titulo: 'Três pontos',
+        texto: 'Toque nos três pontos desta página.',
+      },
+      {
+        figura: 'safari',
+        titulo: 'Abrir no Safari',
+        texto: 'Escolha Abrir no Safari.',
+      },
+      {
+        figura: 'inicio',
+        titulo: 'Criar o ícone',
+        texto: 'No Safari, toque em Compartilhar e em Adicionar à Tela de Início.',
       },
     ]
   }
