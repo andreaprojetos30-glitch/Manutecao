@@ -1208,3 +1208,83 @@ navegação ou abertura de formulário pode criar registros vazios.
 
 Quando houver decisão de negócio não definida, pare e pergunte antes de
 implementar.
+
+## 32. Ocorrência avulsa — Etapa 1
+
+Em 12 de dezembro de 2026, a Etapa 1 da ocorrência avulsa foi concluída
+no laboratório e aprovada. É um comunicado do ADM ao condomínio, ligado
+ao histórico do condomínio e do contrato. É distinta da ocorrência da
+visita descrita na seção 11. O cadastro não cria manutenção, item de
+visita, agenda, saldo nem pendência operacional.
+
+As observações têm no máximo 1.800 caracteres. O limite foi medido no
+layout real do comprovante: setenta por cento da área útil de uma página
+A4, com a identidade visual, as margens, o cabeçalho, o rodapé e a
+tipografia Outfit 13 com entrelinha 18. Esse espaço comporta 24 linhas.
+Texto corrido em português ocupa cerca de 1.824 caracteres nessas linhas.
+O ensaio de 2.500 caracteres ocupa 30 linhas e 540 pontos, acima da área
+aprovada, e foi recusado. O texto permanece inteiro e a fonte permanece
+a mesma. O contador discreto durante a digitação fica para a etapa de
+tela.
+
+As fotos são opcionais, no máximo 6. O PDF pode usar páginas seguintes
+para elas. Essa paginação fica para a etapa do documento.
+
+Antes da confirmação do envio, o ADM pode editar o texto e gerar o PDF
+de novo. A nova geração reaproveita o mesmo comunicado. Se a geração
+falhar, a tentativa seguinte usa o mesmo cadastro. Depois do envio, a
+correção é formal: o documento original, as fotos, os envios e a
+confirmação permanecem, e a correção entra como novo documento. A
+exclusão permanece proibida.
+
+O envio e a confirmação seguem a experiência do comprovante de
+manutenção, para o ADM e para o síndico. O histórico das confirmações
+permanece. Manutenções, ocorrências de visita, agenda, saldo,
+comprovantes e o aplicativo do prestador permanecem como estão.
+
+A migration `20261212180000_ocorrencia_avulsa` cria tabelas novas e
+preserva os registros existentes. As tabelas são `ocorrencias_avulsas`,
+`documentos_ocorrencia_avulsa`, `fotos_ocorrencia_avulsa`,
+`links_ocorrencia_avulsa`, `links_ocorrencia_avulsa_cifrado`,
+`comunicacoes_ocorrencia_avulsa` e `confirmacoes_ocorrencia_avulsa`.
+
+O cadastro exige condomínio existente e contrato ativo desse condomínio.
+A data é obrigatória. O responsável é o nome do ADM da sessão. O
+documento original guarda o texto e o caminho do PDF daquele momento. A
+correção aponta para o documento anterior. As fotos ficam na pasta
+`avulsas/` da própria ocorrência. O link guarda o hash do token e o
+bloco cifrado. A comunicação registra envio, lembrete e correção de
+envio. Há uma confirmação por documento.
+
+As funções cobrem o limite, o cadastro, a edição, o registro do PDF, a
+correção, a emissão do link, a comunicação, a confirmação e o histórico.
+A gravação passa por essas funções. O ADM autenticado lê a ocorrência, o
+documento e as fotos. Link, cifra, comunicação e confirmação ficam nas
+funções. A confirmação pelo link fica restrita ao papel `service_role`.
+Há índices por condomínio, contrato, documento e data.
+
+Em 12 de dezembro de 2026, `npm run test:db` concluiu com `banco ok`. A
+suíte SQL completa rodou no PGlite, em memória, com a regressão das
+funções já existentes. A visita de laboratório permaneceu realizada. O
+teste da ocorrência avulsa cobriu o limite de 1.800, a recusa de 2.500,
+contrato de outro condomínio ou encerrado, o máximo de 6 fotos, a nova
+tentativa de PDF no mesmo cadastro, a edição antes do envio, a correção
+somente depois do envio, o histórico de envio e lembrete, a confirmação
+sem guardar o token, a proibição de exclusão e a contagem inalterada de
+manutenções, ocorrências de visita, itens e confirmações do comprovante.
+`npm test` aprovou 120 testes, sem falhas.
+
+A Etapa 1 está validada e aprovada. A migration permanece no laboratório.
+A Etapa 2 aguarda autorização.
+
+Pontos de atenção para as etapas posteriores:
+
+1. Validar as permissões do `service_role` em ambiente Supabase de
+testes. No PGlite esse papel não existe; a concessão só é aplicada
+quando o papel está presente.
+2. Validar as políticas de armazenamento das fotos das ocorrências
+avulsas. As políticas atuais permanecem. As fotos devem ficar na pasta
+`avulsas/`, fora da pasta da visita.
+3. Validar o limite de 1.800 caracteres no PDF definitivo. Uma sequência
+só de letras largas pode passar de 24 linhas. A fonte permanece e o
+texto permanece inteiro.

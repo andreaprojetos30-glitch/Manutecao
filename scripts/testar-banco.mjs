@@ -118,6 +118,8 @@ await aplicar('testes-conclusao-comprovante', ler('supabase/tests/conclusao-comp
 
 await aplicar('criacao-manutencao-corretiva', ler('supabase/migrations/20261208100000_criacao_manutencao_corretiva.sql'))
 await aplicar('testes-criacao-manutencao-corretiva', ler('supabase/tests/criacao-manutencao-corretiva.sql'))
+await aplicar('ocorrencia-avulsa', ler('supabase/migrations/20261212180000_ocorrencia_avulsa.sql'))
+await aplicar('testes-ocorrencia-avulsa', ler('supabase/tests/ocorrencia-avulsa.sql'))
 
 const fim = await db.query("select status from public.manutencoes where id = '00000000-0000-4000-8000-000000000060'")
 if (fim.rows[0]?.status !== 'realizada') {
