@@ -12,6 +12,7 @@ import { destinatariosDoCondominio, lerCondominio, sindicosDoCondominio } from '
 import { rotuloPapelDestinatario } from '@/lib/destinatario-comprovante'
 import { contratosDoCondominio } from '@/lib/consultas-contrato'
 import { rotuloContrato, rotuloStatusContrato, textoVisitas } from '@/lib/contratos'
+import { exigirDestino } from '@/lib/sessao'
 
 export const metadata = { title: 'Condomínio · ELEVA Manutenção' }
 
@@ -40,11 +41,12 @@ export default async function CondominioPage({
     )
   }
 
-  const [sindicos, contratos, destinatarios, biblioteca] = await Promise.all([
+  const [sindicos, contratos, destinatarios, biblioteca, sessao] = await Promise.all([
     sindicosDoCondominio(condominio.id),
     contratosDoCondominio(condominio.id),
     destinatariosDoCondominio(condominio.id),
     lerBibliotecaCondominio(condominio.id),
+    exigirDestino('/adm'),
   ])
   const sindicoAtivo = sindicos.find((sindico) => sindico.ativo) ?? null
 
@@ -91,6 +93,19 @@ export default async function CondominioPage({
         biblioteca={biblioteca}
         anoPedido={query.ano}
         categoriaPedida={query.categoria}
+        ocorrenciaAvulsa={{
+          condominioNome: condominio.nome,
+          responsavelNome: sessao.nome,
+          dataInicial: hojeIso(),
+          contratos: contratos.linhas
+            .filter((contrato) => contrato.status === 'ativo')
+            .map((contrato) => ({
+              id: contrato.id,
+              rotulo: rotuloContrato(contrato.numero_contrato, condominio.nome),
+            })),
+          erroContratos: contratos.erro,
+          salva: query.salvo === 'ocorrencia-avulsa',
+        }}
       />
 
       <section className="bloco" id="contratos">

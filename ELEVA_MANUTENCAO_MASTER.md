@@ -1199,9 +1199,12 @@ permanece disponível para retorno no commit 71885b1. A versão 1.30, atalho
 na tela inicial do celular, foi publicada em 12 de dezembro de 2026, sem
 migração e sem alteração de dados oficiais. O deploy na Vercel foi
 confirmado às 11:04 e a rota `/prestador/sem-sessao` está disponível. A
-validação prática com prestador já cadastrado continua pendente. As duas
-evoluções acima permanecem pendentes. Fora delas e da versão 1.30, nenhuma
-outra evolução está autorizada.
+validação prática com prestador já cadastrado continua pendente. A agenda
+visual permanece pendente. A ocorrência avulsa teve a Etapa 1 aprovada no
+laboratório e a Etapa 2 implementada e aprovada visualmente em 12 de
+dezembro de 2026, sem publicação e sem alteração do banco de produção. A
+Etapa 3 aguarda autorização. Fora dessas evoluções e da versão 1.30,
+nenhuma outra evolução está autorizada.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,
@@ -1229,8 +1232,8 @@ tipografia Outfit 13 com entrelinha 18. Esse espaço comporta 24 linhas.
 Texto corrido em português ocupa cerca de 1.824 caracteres nessas linhas.
 O ensaio de 2.500 caracteres ocupa 30 linhas e 540 pontos, acima da área
 aprovada, e foi recusado. O texto permanece inteiro e a fonte permanece
-a mesma. O contador discreto durante a digitação fica para a etapa de
-tela.
+a mesma. O contador discreto durante a digitação entrou na Etapa 2,
+descrita na seção 33.
 
 As fotos são opcionais, no máximo 6. O PDF pode usar páginas seguintes
 para elas. Essa paginação fica para a etapa do documento.
@@ -1280,7 +1283,7 @@ manutenções, ocorrências de visita, itens e confirmações do comprovante.
 `npm test` aprovou 120 testes, sem falhas.
 
 A Etapa 1 está validada e aprovada. A migration permanece no laboratório.
-A Etapa 2 aguarda autorização.
+A Etapa 2 está registrada na seção 33. A Etapa 3 aguarda autorização.
 
 Pontos de atenção para as etapas posteriores:
 
@@ -1293,3 +1296,67 @@ avulsas. As políticas atuais permanecem. As fotos devem ficar na pasta
 3. Validar o limite de 1.800 caracteres no PDF definitivo. Uma sequência
 só de letras largas pode passar de 24 linhas. A fonte permanece e o
 texto permanece inteiro.
+
+## 33. Ocorrência avulsa — Etapa 2
+
+Em 12 de dezembro de 2026, a Etapa 2 da ocorrência avulsa foi implementada
+no código local. O ADM aprovou a validação visual no mesmo dia. O
+formulário abre na seção Ocorrências da ficha do condomínio e a interface
+permanece como nessa aprovação. Não houve push, deploy nem migration em
+produção.
+
+O botão + Nova ocorrência avulsa abre o cadastro na própria seção. A
+frase de que os comunicados entram numa próxima etapa permanece, porque a
+lista do histórico fica para etapa posterior. A categoria Ocorrências dos
+documentos, os menus e a ocorrência da visita permanecem como estavam.
+
+O condomínio da ficha já vem preenchido. Com um contrato ativo, ele entra
+sozinho. Com mais de um, o ADM escolhe. Sem contrato ativo, a tela avisa
+que este condomínio não tem contrato ativo. A data começa em hoje e pode
+ser alterada. As observações ficam no alto, são obrigatórias e têm no
+máximo 1.800 caracteres, com o contador discreto. As fotos são opcionais,
+no máximo 6, com prévia e remoção antes de salvar. O responsável é o nome
+do ADM da sessão. Cancelar fecha o formulário sem criar registro.
+
+A nova tentativa usa uma chave guardada no navegador daquela ficha. Se o
+salvamento das fotos for interrompido, a mesma chave continua a mesma
+ocorrência. A foto já enviada é reutilizada e o texto permanece. A
+repetição não cria outra ocorrência nem outra manutenção.
+
+A migration `20261212200000_ocorrencia_avulsa_chave` acrescenta
+`chave_idempotencia` e passa a chave para a função de criação. Ela
+permanece no laboratório. A gravação continua pelo ADM autenticado. No
+ensaio do PGlite, o prestador e o anônimo não leem nem gravam a foto
+avulsa. O bucket `fotos` permanece privado. O caminho continua em
+`avulsas/`.
+
+Em 12 de dezembro de 2026, depois do ajuste do teste novo e da
+regeneração do cache local, `npx tsc --noEmit` ficou com os mesmos 56
+diagnósticos do commit 58ee463, todos em arquivos de teste já existentes.
+O teste novo e os arquivos da aplicação desta etapa não acrescentaram
+diagnóstico. Os 56 problemas antigos não foram alterados. `npm test`
+aprovou 123 testes, sem falhas. Em seguida, e sozinha, `npm run test:db`
+concluiu com `banco ok`. A suíte SQL rodou no PGlite, em memória, e
+desfez os dados no final. A visita de laboratório permaneceu realizada.
+
+A aprovação visual do ADM confirma que o formulário abre e a interface
+está de acordo com as definições aprovadas.
+
+Validações pendentes em ambiente Supabase isolado, sem uso do banco de
+produção:
+
+1. Salvamento completo do cadastro, inclusive a interrupção durante as
+fotos e a nova tentativa com a mesma chave, sem ocorrência duplicada,
+sem foto duplicada e sem perda do texto.
+2. Armazenamento real das fotos na pasta `avulsas/` do bucket privado
+`fotos`, com a conferência do arquivo depois do envio direto. As
+políticas atuais permanecem até essa validação.
+3. Permissões do ADM, do prestador, do anônimo e do `service_role`. No
+PGlite o papel `service_role` não existe; a concessão só é aplicada
+quando o papel está presente.
+4. O limite de 1.800 caracteres no PDF definitivo. Uma sequência só de
+letras largas pode passar de 24 linhas. A fonte permanece e o texto
+permanece inteiro.
+
+A Etapa 2 está implementada, testada no laboratório e aprovada
+visualmente. Não está publicada. A Etapa 3 aguarda autorização.
