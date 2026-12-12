@@ -34,7 +34,8 @@ export function redirecionar(opts: {
   if (caminhoAtivacao(pathname) || caminhoConfirmacao(pathname) || caminhoDefinirSenha(pathname)) return null
 
   if (!autenticado) {
-    if (pathname === '/login') return null
+    if (pathname === '/login' || pathname === '/prestador/sem-sessao') return null
+    if (pathname === '/prestador' || pathname.startsWith('/prestador/')) return '/prestador/sem-sessao'
     return '/login'
   }
 

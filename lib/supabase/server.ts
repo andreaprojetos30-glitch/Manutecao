@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { supabaseConfigurado } from '@/lib/supabase/ambiente'
+import { opcoesCookieSessao } from '@/lib/sessao-cookie'
 
 export async function createClient() {
   if (!supabaseConfigurado()) {
@@ -13,6 +14,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: opcoesCookieSessao(),
       cookies: {
         getAll() {
           return cookieStore.getAll()

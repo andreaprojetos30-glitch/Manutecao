@@ -2,8 +2,8 @@
 
 ## Documento Mestre — MVP concluído
 
-**Versão:** 1.29
-**Status:** Publicada em 7 de dezembro de 2026, aguardando validação prática. Operação oficial desde 2 de dezembro de 2026.
+**Versão:** 1.30
+**Status:** Publicada em 12 de dezembro de 2026, aguardando validação prática com prestador já cadastrado. Sem migração de banco. A versão 1.29 permanece disponível para retorno no commit 71885b1. Operação oficial desde 2 de dezembro de 2026.
 **Empresa:** ELEVA
 
 ## 1. Instrução principal
@@ -164,6 +164,16 @@ exigem nova ativação. O ADM pode revogar o acesso ou pedir nova ativação
 sem conhecer o PIN. Trocar para Não remove o login. Não enfraquecer RLS
 nem autenticação para simplificar essa tela. O prestador autenticado
 continua vendo só o que o perfil Prestador permite.
+
+O prestador pode colocar Minhas Manutenções na tela inicial do celular.
+O atalho abre `/prestador` no mesmo navegador em que o acesso foi ativado.
+Não é um aplicativo instalado. A orientação aparece depois do PIN e pode
+ser dispensada naquele aparelho; o link Colocar na tela inicial continua
+disponível. A ativação feita dentro do WhatsApp não vale para o atalho:
+o link precisa ser aberto no Chrome ou no Safari antes de ser usado. Se
+o atalho abrir um navegador sem a sessão desse aparelho, o prestador pede
+um novo link à ELEVA. O PIN de três números e o prazo de desbloqueio
+permanecem.
 
 ### equipamentos_matriz
 
@@ -1143,7 +1153,26 @@ execução. Nas finalizadas, realizadas e canceladas ficam separadas. Cada
 grupo se organiza por mês. A migração apenas criou a função de criação.
 Nenhum registro oficial foi incluído, alterado ou excluído. Esta versão
 foi migrada e publicada em produção em 7 de dezembro de 2026 e aguarda
-validação prática.
+validação prática. Ela permanece disponível para retorno no commit 71885b1.
+A versão 1.30 acrescenta o atalho na tela inicial do celular do prestador.
+O endereço permanente é `/prestador`. Não há aplicativo instalável, manifest
+nem service worker, e não há alteração de banco. O ícone é o logotipo
+oficial da ELEVA, em quadrado, sem recortar a marca. Depois de guardar o
+PIN, a orientação abre uma vez. Pronto grava a dispensa só naquele aparelho.
+Quem já tem acesso encontra Colocar na tela inicial. No iPhone os passos são
+Compartilhar, Adicionar à Tela de Início e Adicionar, no Safari. No Android
+são o menu do Chrome, Adicionar à tela inicial e Confirmar. Se o sistema não
+for reconhecido, a tela pede iPhone ou Android. O link de ativação aberto
+dentro do WhatsApp não é consumido: o prestador abre no Chrome ou no Safari
+antes de ativar. Se a sessão desse aparelho não estiver mais no navegador,
+a tela informa que a ELEVA precisa enviar um novo link, aberto fora do
+WhatsApp, e que o PIN será pedido de novo. O PIN continua com três números
+e as regras atuais de sessão e desbloqueio permanecem. Não houve migração
+nem alteração de dados oficiais. A cópia da produção anterior a esta
+publicação é a de 12 de dezembro de 2026, às 10:53, e os backups anteriores
+permanecem. Esta versão foi publicada em produção em 12 de dezembro de 2026
+e aguarda validação prática com prestador já cadastrado, sem novo link de
+ativação. O retorno à versão 1.29 é a republicação do commit 71885b1.
 
 ## 31. Início oficial da operação
 
@@ -1162,9 +1191,12 @@ As únicas evoluções futuras registradas são:
 
 Comunicados e relatórios gerenciais estão fora do planejamento atual.
 A versão 1.29 foi autorizada depois deste início oficial, migrada e
-publicada em 7 de dezembro de 2026, e aguarda validação prática. As duas
-evoluções acima permanecem pendentes. Fora delas e da versão 1.29,
-nenhuma outra evolução está autorizada.
+publicada em 7 de dezembro de 2026, e aguarda validação prática. Ela
+permanece disponível para retorno no commit 71885b1. A versão 1.30, atalho
+na tela inicial do celular, foi publicada em 12 de dezembro de 2026, sem
+migração e sem alteração de dados oficiais, e aguarda validação prática com
+prestador já cadastrado. As duas evoluções acima permanecem pendentes. Fora
+delas e da versão 1.30, nenhuma outra evolução está autorizada.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,

@@ -47,7 +47,7 @@ export async function definirPin(formData: FormData) {
   if (!gravou) redirect('/prestador/pin?erro=pin')
   const liberou = await gravarDesbloqueio(user.id, selo)
   if (!liberou) redirect('/prestador/desbloquear')
-  redirect('/prestador')
+  redirect('/prestador?atalho=novo')
 }
 
 export async function desbloquearComPin(formData: FormData) {

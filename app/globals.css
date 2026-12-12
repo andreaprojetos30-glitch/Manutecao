@@ -1327,3 +1327,103 @@ textarea:focus {
   font-weight: 400;
   letter-spacing: 0;
 }
+
+.pagina:has(.atalho-passos) {
+  align-items: flex-start;
+}
+
+.atalho-entrada {
+  margin: 14px 0 0;
+}
+
+.atalho-entrada a.botao,
+.atalho-guia > button,
+.atalho-escolha button {
+  width: 100%;
+}
+
+button.link-atalho {
+  background: transparent;
+  color: var(--verde);
+  padding: 0;
+  letter-spacing: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.atalho-guia {
+  margin: 16px 0 8px;
+  padding: 16px 0 4px;
+  border-top: 1px solid var(--line);
+}
+
+.atalho-guia h2 {
+  margin: 12px 0 0;
+  color: var(--verde);
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 1.7rem;
+  font-weight: 500;
+}
+
+.atalho-guia p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.atalho-icone {
+  display: block;
+  width: 72px;
+  height: 72px;
+}
+
+.atalho-passos {
+  list-style: none;
+  margin: 8px 0 16px;
+  padding: 0;
+}
+
+.atalho-passo {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.atalho-passo strong {
+  display: block;
+  color: var(--verde);
+  font-weight: 500;
+}
+
+.atalho-figura {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  background: var(--verde);
+  color: var(--dourado-claro);
+}
+
+.atalho-figura svg.traco {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.atalho-figura svg .ponto {
+  fill: currentColor;
+  stroke: none;
+}
+
+.atalho-escolha {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+}

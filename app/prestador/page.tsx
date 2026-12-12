@@ -7,7 +7,10 @@ import { listarVisitasPrestador, type VisitaPrestador } from '@/lib/consultas-ex
 import { acaoVisita, TEXTO_LISTA_VAZIA, visitaAberta } from '@/lib/execucao'
 import { rotuloManutencao, visitaAtrasada } from '@/lib/manutencoes'
 import { rotuloStatusVisita } from '@/lib/contratos'
+import { classificarNavegador } from '@/lib/atalho'
 import { exigirPrestadorOperando } from '@/lib/sessao'
+import { headers } from 'next/headers'
+import { GuiaAtalho } from '@/app/prestador/GuiaAtalho'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Minhas Manutenções · ELEVA Manutenção' }
@@ -15,10 +18,12 @@ export const metadata = { title: 'Minhas Manutenções · ELEVA Manutenção' }
 export default async function PrestadorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erro?: string; salvo?: string }>
+  searchParams: Promise<{ erro?: string; salvo?: string; atalho?: string }>
 }) {
   const sessao = await exigirPrestadorOperando()
   const query = await searchParams
+  const agente = (await headers()).get('user-agent') ?? ''
+  const sistema = classificarNavegador(agente).sistema
   const lista = await listarVisitasPrestador()
   const hoje = hojeIso()
   const abertas = lista.linhas.filter((visita) => visitaAberta(visita.status))
@@ -28,6 +33,7 @@ export default async function PrestadorPage({
       <section className="campo">
         <h1>Minhas Manutenções</h1>
         <p className="subtitulo">Olá, {sessao.nome}. Estas são as visitas atribuídas a você.</p>
+        <GuiaAtalho mostrarInicial={query.atalho === 'novo'} sistemaInicial={sistema} />
         <Avisos erro={query.erro} salvo={query.salvo} />
         <AtualizarLista />
         {!lista.ativo ? (

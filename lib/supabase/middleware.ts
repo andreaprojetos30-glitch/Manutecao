@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { redirecionar } from '@/lib/acesso'
 import { supabaseConfigurado } from '@/lib/supabase/ambiente'
+import { opcoesCookieSessao } from '@/lib/sessao-cookie'
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname
@@ -26,6 +27,7 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: opcoesCookieSessao(),
       cookies: {
         getAll() {
           return request.cookies.getAll()

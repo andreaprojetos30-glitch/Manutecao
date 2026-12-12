@@ -20,6 +20,10 @@ const cormorant = Cormorant_Garamond({
 export const metadata: Metadata = {
   title: 'ELEVA Manutenção',
   description: 'Operação de manutenção da ELEVA',
+  icons: {
+    icon: [{ url: '/icone-atalho.png', sizes: '180x180', type: 'image/png' }],
+    apple: [{ url: '/icone-atalho.png', sizes: '180x180', type: 'image/png' }],
+  },
 }
 
 export const viewport: Viewport = {
