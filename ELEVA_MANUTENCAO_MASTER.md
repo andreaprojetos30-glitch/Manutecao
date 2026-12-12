@@ -3,7 +3,7 @@
 ## Documento Mestre — MVP concluído
 
 **Versão:** 1.30
-**Status:** Publicada em 12 de dezembro de 2026, aguardando validação prática com prestador já cadastrado. Sem migração de banco. A versão 1.29 permanece disponível para retorno no commit 71885b1. Operação oficial desde 2 de dezembro de 2026.
+**Status:** Publicada em 12 de dezembro de 2026. Deploy confirmado na Vercel às 11:04, no commit 9a54a0b. O endereço oficial e a rota `/prestador/sem-sessao` estão disponíveis. Aguardando validação prática com prestador já cadastrado. Sem migração de banco e sem alteração de dados oficiais. A versão 1.29 permanece disponível para retorno no commit 71885b1. Operação oficial desde 2 de dezembro de 2026.
 **Empresa:** ELEVA
 
 ## 1. Instrução principal
@@ -1170,9 +1170,12 @@ WhatsApp, e que o PIN será pedido de novo. O PIN continua com três números
 e as regras atuais de sessão e desbloqueio permanecem. Não houve migração
 nem alteração de dados oficiais. A cópia da produção anterior a esta
 publicação é a de 12 de dezembro de 2026, às 10:53, e os backups anteriores
-permanecem. Esta versão foi publicada em produção em 12 de dezembro de 2026
-e aguarda validação prática com prestador já cadastrado, sem novo link de
-ativação. O retorno à versão 1.29 é a republicação do commit 71885b1.
+permanecem. Esta versão foi publicada em produção em 12 de dezembro de 2026.
+O deploy na Vercel do commit 9a54a0b foi confirmado no mesmo dia, às 11:04.
+O endereço oficial responde e a rota de recuperação `/prestador/sem-sessao`
+está disponível para o celular sem sessão. Nenhum link de ativação foi
+gerado nesta publicação. A versão aguarda validação prática com prestador
+já cadastrado. O retorno à versão 1.29 é a republicação do commit 71885b1.
 
 ## 31. Início oficial da operação
 
@@ -1194,9 +1197,11 @@ A versão 1.29 foi autorizada depois deste início oficial, migrada e
 publicada em 7 de dezembro de 2026, e aguarda validação prática. Ela
 permanece disponível para retorno no commit 71885b1. A versão 1.30, atalho
 na tela inicial do celular, foi publicada em 12 de dezembro de 2026, sem
-migração e sem alteração de dados oficiais, e aguarda validação prática com
-prestador já cadastrado. As duas evoluções acima permanecem pendentes. Fora
-delas e da versão 1.30, nenhuma outra evolução está autorizada.
+migração e sem alteração de dados oficiais. O deploy na Vercel foi
+confirmado às 11:04 e a rota `/prestador/sem-sessao` está disponível. A
+validação prática com prestador já cadastrado continua pendente. As duas
+evoluções acima permanecem pendentes. Fora delas e da versão 1.30, nenhuma
+outra evolução está autorizada.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,
