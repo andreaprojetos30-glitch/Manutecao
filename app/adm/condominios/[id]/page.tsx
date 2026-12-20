@@ -22,7 +22,7 @@ export default async function CondominioPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ erro?: string; salvo?: string; ano?: string; categoria?: string }>
+  searchParams: Promise<{ erro?: string; salvo?: string; ano?: string; categoria?: string; nova?: string }>
 }) {
   const { id } = await params
   const query = await searchParams
@@ -107,6 +107,7 @@ export default async function CondominioPage({
             })),
           erroContratos: contratos.erro,
           salva: query.salvo === 'ocorrencia-avulsa',
+          abrirNova: query.nova === 'ocorrencia',
           historico: ocorrenciasAvulsas,
         }}
       />

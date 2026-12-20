@@ -37,6 +37,7 @@ export function AcessosCondominio({
     contratos: ContratoDaOcorrencia[]
     erroContratos: string | null
     salva: boolean
+    abrirNova: boolean
     historico: OcorrenciaAvulsaLista[]
   }
 }) {
@@ -90,6 +91,7 @@ export function AcessosCondominio({
           contratos={ocorrenciaAvulsa.contratos}
           erroContratos={ocorrenciaAvulsa.erroContratos}
           salva={ocorrenciaAvulsa.salva}
+          abrirNova={ocorrenciaAvulsa.abrirNova}
           historico={ocorrenciaAvulsa.historico}
         />
       </section>

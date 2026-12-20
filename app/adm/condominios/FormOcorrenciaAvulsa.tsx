@@ -43,6 +43,7 @@ export function SecaoOcorrenciaAvulsa({
   contratos,
   erroContratos,
   salva,
+  abrirNova,
   historico,
 }: {
   condominioId: string
@@ -52,9 +53,10 @@ export function SecaoOcorrenciaAvulsa({
   contratos: ContratoDaOcorrencia[]
   erroContratos: string | null
   salva: boolean
+  abrirNova: boolean
   historico: OcorrenciaAvulsaLista[]
 }) {
-  const [aberto, setAberto] = useState(false)
+  const [aberto, setAberto] = useState(abrirNova)
 
   useEffect(() => {
     if (!salva) return
@@ -64,6 +66,11 @@ export function SecaoOcorrenciaAvulsa({
   if (!aberto) {
     return (
       <>
+        <div className="acoes">
+          <button type="button" onClick={() => setAberto(true)}>
+            Nova ocorrência
+          </button>
+        </div>
         {historico.length === 0 ? <p className="vazio">Nenhuma ocorrência avulsa deste condomínio.</p> : (
           <ul className="historico">
             {historico.map((item) => (
@@ -81,11 +88,6 @@ export function SecaoOcorrenciaAvulsa({
             ))}
           </ul>
         )}
-        <div className="acoes">
-          <button type="button" onClick={() => setAberto(true)}>
-            + Nova ocorrência avulsa
-          </button>
-        </div>
       </>
     )
   }
@@ -98,6 +100,7 @@ export function SecaoOcorrenciaAvulsa({
       dataInicial={dataInicial}
       contratos={contratos}
       erroContratos={erroContratos}
+      vazio={abrirNova}
       onCancelar={() => setAberto(false)}
     />
   )
@@ -110,6 +113,7 @@ function FormOcorrenciaAvulsa({
   dataInicial,
   contratos,
   erroContratos,
+  vazio,
   onCancelar,
 }: {
   condominioId: string
@@ -118,6 +122,7 @@ function FormOcorrenciaAvulsa({
   dataInicial: string
   contratos: ContratoDaOcorrencia[]
   erroContratos: string | null
+  vazio: boolean
   onCancelar: () => void
 }) {
   const [estado, acao, pendente] = useActionState(concluirOcorrenciaAvulsa, inicial)
@@ -148,7 +153,7 @@ function FormOcorrenciaAvulsa({
   }, [])
 
   useEffect(() => {
-    const guardado = lerRascunhoOcorrenciaAvulsa(window.sessionStorage.getItem(nomeRascunho(condominioId)))
+    const guardado = vazio ? null : lerRascunhoOcorrenciaAvulsa(window.sessionStorage.getItem(nomeRascunho(condominioId)))
     if (guardado) {
       setChave(guardado.chave)
       setOcorrenciaId(guardado.ocorrenciaId)
@@ -172,7 +177,7 @@ function FormOcorrenciaAvulsa({
     }))
     // O rascunho é lido uma vez, quando o formulário abre.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [condominioId])
+  }, [condominioId, vazio])
 
   useEffect(() => {
     if (!chave) return
