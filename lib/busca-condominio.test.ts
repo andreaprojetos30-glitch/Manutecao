@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
-import { filtrarCondominios, ordenarCondominios, rotuloCondominio } from './busca-condominio.ts'
+import { filtrarCondominios, ordenarCondominios, rotuloCondominio } from './busca-condominio'
 
 const opcoes = [
   { id: '2', nome: 'Residencial Sul' },

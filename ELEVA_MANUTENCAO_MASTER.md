@@ -1321,7 +1321,65 @@ do laboratório ficou cancelada. O aviso público de comprovante
 invalidado permanece coberto pelos testes automatizados. Não houve
 push, deploy nem migration em produção.
 
-## 37. Início oficial da operação
+## 37. Correção dos diagnósticos novos
+
+Em 20 de dezembro de 2026, os dois TS5097 novos saíram com a retirada
+da extensão `.ts` nas importações de `lib/alterar-senha.test.ts` e
+`lib/busca-condominio.test.ts`. Os testes desses arquivos continuaram
+aprovados. A configuração global do TypeScript não mudou. Os 56
+diagnósticos preexistentes permaneceram, linha por linha, iguais aos
+da verificação anterior. `npm test` aprovou 125 testes, sem falhas.
+`npm run test:db` concluiu com `banco ok`.
+
+## 38. Dados fictícios para a validação da publicação
+
+No mesmo dia, o laboratório isolado `127.0.0.1:5432/eleva_manutencao_teste`
+recebeu o condomínio fictício **Condomínio Publicação Laboratório**.
+Nenhum registro já existente foi alterado no conteúdo. As colunas de
+liberação da execução, ausentes nesse banco local e exigidas pelo
+gatilho do cancelamento, foram acrescentadas só nesse laboratório.
+Nada foi feito no banco publicado. A manutenção real do Residencial
+João Faustino Monteiro não foi cancelada.
+
+Ficaram três corretivas fictícias:
+
+1. Uma programada, pronta para o cancelamento completo.
+2. Uma já cancelada, com responsável, data e justificativa, para
+   conferir o histórico preservado.
+3. Uma já realizada, com comprovante e link público, depois cancelada,
+   para a tela **Este comprovante foi invalidado. A manutenção foi
+   cancelada.**
+
+A conta fictícia `adm.laboratorio@eleva.teste` permanece com a senha
+`laboratorio-local`. A troca completa foi conferida no laboratório e a
+senha foi devolvida a esse valor. O cancelamento completo da corretiva
+programada permanece disponível e não foi confirmado.
+
+## 39. Plano para separar desenvolvimento e produção
+
+Este plano ainda não foi executado. A Vercel não foi alterada. Não
+houve push, deploy, cherry-pick nem migration em produção.
+
+1. A `main` permanece a linha de desenvolvimento. Hoje ela está em
+   `8c9d210`, com a Etapa 2 da ocorrência avulsa.
+2. Criar a branch `production` a partir do HEAD aprovado de
+   `cancelamento-adm-130`. Ela recebe somente versões já aprovadas.
+3. Na Vercel, desligar a publicação automática da `main` e apontar a
+   produção exclusivamente para `production`.
+4. Antes da publicação, gravar o backup do banco publicado e marcar o
+   commit atualmente no ar, `8c9d210`.
+5. Publicar o HEAD aprovado de `cancelamento-adm-130` pela branch
+   `production`. Essa linha contém a versão 1.30, a correção do atalho,
+   o cancelamento administrativo e as três melhorias administrativas.
+6. Aplicar em produção somente a migration
+   `20261220160000_cancelamento_administrativo`. A migration da
+   ocorrência avulsa não entra.
+7. A ocorrência avulsa permanece integralmente na `main`. Ela não é
+   enviada para `production`.
+8. A recuperação é republicar `8c9d210` ou `9a54a0b` e restaurar o
+   backup do banco se a migration já tiver sido aplicada.
+
+## 40. Início oficial da operação
 
 Em 2 de dezembro de 2026, a ELEVA concluiu as validações finais e as
 aprovou. O MVP da ELEVA Manutenção v1.28 está concluído e liberado para
@@ -1349,9 +1407,12 @@ corretiva está na branch `cancelamento-adm-130`, sem publicação. A
 alteração de senha do ADM, a busca de condomínios e o destaque dos
 títulos administrativos também estão nessa branch, sem publicação.
 A produção publicada em 20 de dezembro de 2026 está no commit
-`8c9d210` da `main`. As duas evoluções acima permanecem pendentes.
-Fora delas, da versão 1.30, deste cancelamento e das melhorias
-administrativas autorizadas, nenhuma outra evolução está autorizada.
+`8c9d210` da `main`. A publicação da linha operacional está preparada
+na branch `cancelamento-adm-130`, sem push e sem alteração da Vercel.
+A ocorrência avulsa permanece na `main`. As duas evoluções acima
+permanecem pendentes. Fora delas, da versão 1.30, deste cancelamento
+e das melhorias administrativas autorizadas, nenhuma outra evolução
+está autorizada.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,

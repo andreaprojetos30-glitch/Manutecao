@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
-import { mensagemAlteracaoSenha, textoSenhaAlterada, validarAlteracaoSenha } from './alterar-senha.ts'
+import { mensagemAlteracaoSenha, textoSenhaAlterada, validarAlteracaoSenha } from './alterar-senha'
 
 test('a alteração exige senha atual, nova senha válida e confirmação', () => {
   assert.deepEqual(validarAlteracaoSenha({ atual: '', nova: 'senha-nova', confirmacao: 'senha-nova' }), {
