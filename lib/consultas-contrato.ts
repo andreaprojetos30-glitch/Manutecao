@@ -265,6 +265,17 @@ export async function visitasDoContrato(contratoId: string) {
   return { erro: null, linhas }
 }
 
+export async function opcoesContratosAdm() {
+  const lista = await listarContratos(undefined, 'todos')
+  return lista.linhas
+    .map((linha) => ({
+      id: linha.id,
+      nome: rotuloContrato(linha.numero_contrato, linha.condominio_nome),
+      ativo: linha.status === 'ativo',
+    }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.id.localeCompare(b.id))
+}
+
 export async function opcoesCondominio() {
   const supabase = await clienteAdm()
   const { data, error } = await supabase.from('condominios').select('id, nome, ativo').order('nome').limit(300)

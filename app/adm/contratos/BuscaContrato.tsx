@@ -6,12 +6,12 @@ export function BuscaContrato({
   acao,
   q,
   situacao,
-  condominios,
+  contratos,
 }: {
   acao: string
   q: string
   situacao: SituacaoContrato
-  condominios: OpcaoCondominio[]
+  contratos: OpcaoCondominio[]
 }) {
   return (
     <form className="busca" action={acao} method="get">
@@ -22,10 +22,12 @@ export function BuscaContrato({
             nome="q"
             modo="texto"
             textoLivre
-            opcoes={condominios}
+            opcoes={contratos}
             valorInicial={q}
             placeholder="Número ou condomínio"
             hrefLimpar={acao}
+            vazio="Nenhum contrato encontrado."
+            rotuloAbrirLista="Abrir lista de contratos"
           />
         </div>
         <label>

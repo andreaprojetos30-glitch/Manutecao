@@ -14,6 +14,8 @@ export function BuscaCondominio({
   placeholder = 'Condomínio',
   textoLivre = false,
   hrefLimpar,
+  vazio = 'Nenhum condomínio encontrado.',
+  rotuloAbrirLista = 'Abrir lista de condomínios',
   aoMudar,
 }: {
   rotulo: string
@@ -26,6 +28,8 @@ export function BuscaCondominio({
   placeholder?: string
   textoLivre?: boolean
   hrefLimpar?: string
+  vazio?: string
+  rotuloAbrirLista?: string
   aoMudar?: (valor: string) => void
 }) {
   const inicial = opcoes.find((item) => (modo === 'id' ? item.id === valorInicial : item.nome === valorInicial))
@@ -97,7 +101,7 @@ export function BuscaCondominio({
         <button
           className="busca-condominio-seta"
           type="button"
-          aria-label="Abrir lista de condomínios"
+          aria-label={rotuloAbrirLista}
           disabled={desabilitado}
           onClick={() => {
             if (aberto) setAberto(false)
@@ -120,7 +124,7 @@ export function BuscaCondominio({
       ) : null}
       {aberto && !desabilitado ? (
         <ul className="busca-condominio-lista" role="listbox">
-          {visiveis.length === 0 ? <li className="vazio">Nenhum condomínio encontrado.</li> : null}
+          {visiveis.length === 0 ? <li className="vazio">{vazio}</li> : null}
           {visiveis.map((item) => (
             <li key={item.id}>
               <button type="button" role="option" aria-selected={item.id === escolhido} onClick={() => escolher(item)}>
