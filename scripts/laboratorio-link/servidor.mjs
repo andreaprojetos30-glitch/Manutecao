@@ -7,6 +7,7 @@ import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { criarLaboratorioAvulsa } from './ocorrencia-avulsa-lab.mjs'
 
 const HOST = '127.0.0.1'
 const PORTA = 54321
@@ -21,6 +22,7 @@ let senhaLab = 'laboratorio-local'
 // Comprovante da manutenção fictícia. O exemplo tmp/comprovante-visita.pdf é outra visita.
 const PDF_FIXO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tmp/comprovante-laboratorio.pdf')
 const PASTA_CONFIRMACAO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tmp/laboratorio-confirmacoes')
+const PASTA_AVULSA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tmp/laboratorio-avulsas')
 const TOKEN = /^[A-Za-z0-9_-]{43}$/
 const CAMINHO_PDF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/comprovante\.pdf$/
 const CODIGO_DOCUMENTO = /^CM-[0-9]{4}-[0-9]{6}(-D)?$/
@@ -39,21 +41,31 @@ const ACOMPANHAMENTO = new Set([
   'incluir_comprovante_no_acompanhamento',
 ])
 const SELECT_LISTA = 'id,tipo,numero_visita,data_programada_atual,data_realizada,registro_anterior,status,prestador_id,condominios(nome),prestadores(nome),contratos(quantidade_visitas)'
+const SELECT_LISTA_ATUAL = 'id,tipo,numero_visita,data_programada_atual,data_realizada,registro_anterior,status,execucao_liberada_em,prestador_id,condominios(nome),prestadores(nome),contratos(quantidade_visitas)'
 const STATUS_VISITA = new Set(['programada', 'em_execucao', 'aguardando_administracao', 'realizada', 'cancelada'])
 const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 function sqlListaManutencoes(params) {
-  if (params.get('select') !== SELECT_LISTA) return null
-  if (params.get('order') !== 'data_programada_atual.asc') return null
-  if (params.get('limit') !== '400') return null
+  const select = params.get('select')
+  if (select !== SELECT_LISTA && select !== SELECT_LISTA_ATUAL) return null
+  const ordens = params.getAll('order')
+  if (ordens.join(',') !== 'data_programada_atual.asc' && ordens.join(',') !== 'data_programada_atual.asc,id.asc') return null
+  const limite = params.get('limit')
+  if (limite && limite !== '400') return null
+  const deslocamento = params.get('offset')
+  if (deslocamento && deslocamento !== '0') return null
   for (const chave of params.keys()) {
-    if (!['select', 'order', 'limit', 'status', 'prestador_id', 'data_programada_atual'].includes(chave)) return null
+    if (!['select', 'order', 'limit', 'offset', 'status', 'prestador_id', 'data_programada_atual'].includes(chave)) return null
   }
 
   const filtros = []
   const status = params.get('status')
-  if (status) {
+  if (status?.startsWith('in.(') && status.endsWith(')')) {
+    const valores = status.slice(4, -1).split(',')
+    if (!valores.length || valores.some((valor) => !STATUS_VISITA.has(valor))) return null
+    filtros.push(`m.status in (${valores.map((valor) => `'${valor}'`).join(',')})`)
+  } else if (status) {
     const valor = status.startsWith('eq.') ? status.slice(3) : ''
     if (!STATUS_VISITA.has(valor)) return null
     filtros.push(`m.status = '${valor}'`)
@@ -100,6 +112,7 @@ select coalesce((
         'data_realizada', m.data_realizada,
         'registro_anterior', m.registro_anterior,
         'status', m.status,
+        'execucao_liberada_em', m.execucao_liberada_em,
         'prestador_id', m.prestador_id,
         'condominios', json_build_object('nome', c.nome),
         'prestadores', case when p.id is null then null else json_build_object('nome', p.nome) end,
@@ -674,6 +687,9 @@ function enviar(resposta, status, corpo, tipo) {
     'Content-Type': tipo,
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-upsert, x-client-info, prefer, accept, cache-control',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
   })
   resposta.end(corpo)
 }
@@ -756,6 +772,8 @@ async function sqlConfirmacaoManual(funcao, bruto) {
   return { status: 400 }
 }
 
+const laboratorioAvulsa = criarLaboratorioAvulsa({ consultar, guarda: GUARDA, pasta: PASTA_AVULSA })
+
 recusarAmbienteExterno()
 
 const pdf = await readFile(PDF_FIXO)
@@ -782,6 +800,33 @@ const servidor = createServer(async (pedido, resposta) => {
   }
 
   try {
+    if (pedido.method === 'OPTIONS') {
+      enviar(resposta, 204, '', 'text/plain; charset=utf-8')
+      return
+    }
+
+    if (caminho.pathname.startsWith('/storage/v1/object/') && (caminho.pathname.includes('/avulsas/') || caminho.pathname === '/storage/v1/object/fotos' || caminho.pathname === '/storage/v1/object/pdfs')) {
+      const autenticado = Boolean(lerJwt(autorizacao(pedido), 'acesso')) || chaveAceita(pedido) || caminho.searchParams.get('token') === 'lab'
+      if (!autenticado && pedido.method !== 'GET') {
+        console.log(`${pedido.method} storage avulsa 401`)
+        enviar(resposta, 401, JSON.stringify({ message: 'chave recusada' }), 'application/json; charset=utf-8')
+        return
+      }
+      if (!autenticado && pedido.method === 'GET' && !caminho.pathname.includes('/object/sign/')) {
+        console.log('GET storage avulsa 401')
+        enviar(resposta, 401, JSON.stringify({ message: 'chave recusada' }), 'application/json; charset=utf-8')
+        return
+      }
+      const limite = caminho.pathname.includes('/pdfs/') ? 8 * 1024 * 1024 : 9 * 1024 * 1024
+      const corpoStorage = pedido.method === 'GET' || pedido.method === 'HEAD' ? Buffer.alloc(0) : await lerCorpo(pedido, limite)
+      const tratado = await laboratorioAvulsa.storage(pedido, caminho, corpoStorage)
+      if (tratado) {
+        console.log(`${pedido.method} storage avulsa ${tratado.status}`)
+        enviar(resposta, tratado.status, tratado.corpo, tratado.tipo)
+        return
+      }
+    }
+
     if (pedido.method === 'GET' && caminho.pathname === '/auth/v1/user') {
       if (!lerJwt(autorizacao(pedido), 'acesso')) {
         console.log('GET auth 401')
@@ -892,6 +937,17 @@ const servidor = createServer(async (pedido, resposta) => {
         enviar(resposta, 200, '[]', 'application/json; charset=utf-8')
         return
       }
+      if (tabela === 'ocorrencias_avulsas' || tabela === 'documentos_ocorrencia_avulsa') {
+        const tratado = await laboratorioAvulsa.rest(tabela, caminho.searchParams, objeto)
+        if (!tratado) {
+          console.log(`GET ${tabela} 404`)
+          enviar(resposta, 404, JSON.stringify({ message: 'consulta recusada' }), 'application/json; charset=utf-8')
+          return
+        }
+        console.log(`GET ${tabela} ${tratado.status}`)
+        enviar(resposta, tratado.status, tratado.corpo, 'application/json; charset=utf-8')
+        return
+      }
       if (tabela === 'condominios' || tabela === 'sindicos' || tabela === 'contratos' || tabela === 'destinatarios_comprovante') {
         const sql = sqlFichaCondominio(tabela, caminho.searchParams) ?? sqlListaCadastro(tabela, caminho.searchParams)
         if (!sql) {
@@ -907,6 +963,22 @@ const servidor = createServer(async (pedido, resposta) => {
       console.log('GET rest 404')
       enviar(resposta, 404, JSON.stringify({ message: 'consulta recusada' }), 'application/json; charset=utf-8')
       return
+    }
+
+    if (pedido.method === 'POST' && caminho.pathname.startsWith('/rest/v1/rpc/') && cabecalho(pedido, 'apikey') === ANON && lerJwt(autorizacao(pedido), 'acesso')) {
+      const funcao = caminho.pathname.slice('/rest/v1/rpc/'.length)
+      if (laboratorioAvulsa.funcoesAdm.has(funcao)) {
+        const bruto = JSON.parse((await lerCorpo(pedido, 16384)).toString('utf8'))
+        const tratado = await laboratorioAvulsa.rpcAdm(funcao, bruto)
+        if (!tratado) {
+          console.log('POST rpc avulsa 404')
+          enviar(resposta, 404, JSON.stringify({ message: 'funcao recusada' }), 'application/json; charset=utf-8')
+          return
+        }
+        console.log(`POST rpc avulsa ${tratado.status}`)
+        enviar(resposta, tratado.status, tratado.corpo, 'application/json; charset=utf-8')
+        return
+      }
     }
 
     if (!chaveAceita(pedido)) {
@@ -1022,6 +1094,18 @@ select coalesce(public.biblioteca_documentos_condominio('${ADMIN_ID}'::uuid, '${
         const resultado = await consultar('', '', '', `${GUARDA}\n${pedidoSql.sql}`, pedidoSql.texto ?? '')
         console.log('POST rpc confirmacao 200')
         enviar(resposta, 200, resultado || 'null', 'application/json; charset=utf-8')
+        return
+      }
+      if (laboratorioAvulsa.funcoesPublicas.has(funcao)) {
+        const bruto = JSON.parse((await lerCorpo(pedido)).toString('utf8'))
+        const tratado = await laboratorioAvulsa.rpcPublica(funcao, bruto)
+        if (!tratado) {
+          console.log('POST rpc avulsa publica 404')
+          enviar(resposta, 404, JSON.stringify({ message: 'funcao recusada' }), 'application/json; charset=utf-8')
+          return
+        }
+        console.log(`POST rpc avulsa publica ${tratado.status}`)
+        enviar(resposta, tratado.status, tratado.corpo, 'application/json; charset=utf-8')
         return
       }
       if (!ROTAS.has(funcao)) {
