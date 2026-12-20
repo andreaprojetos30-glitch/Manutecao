@@ -17,6 +17,7 @@ const LARGURA = 595.28
 const ALTURA = 841.89
 const MARGEM = 48
 const BASE = 64
+const ESPACO_CAMPO = 4
 const CONTEUDO = LARGURA - MARGEM * 2
 const HEADER = 108
 const FAIXA = 4
@@ -50,6 +51,7 @@ export type FotoPdfOcorrenciaAvulsa = {
 export type ComunicadoOcorrenciaAvulsa = {
   condominio: string
   contrato: string
+  sindico: string
   data: string
   responsavel: string
   observacoes: string
@@ -80,7 +82,8 @@ export function fecharComunicadoOcorrenciaAvulsa(
   entrada: ComunicadoOcorrenciaAvulsa | null | undefined,
 ): ComunicadoOcorrenciaAvulsa | null {
   if (!entrada || typeof entrada !== 'object') return null
-  if (!textoAceito(entrada.condominio, 160) || !textoAceito(entrada.contrato, 200)) return null
+  if (!textoAceito(entrada.condominio, 160) || !textoAceito(entrada.contrato, 80)) return null
+  if (!textoAceito(entrada.sindico, 160)) return null
   if (!textoAceito(entrada.responsavel, 120) || !textoAceito(entrada.observacoes, LIMITE_OBSERVACAO_OCORRENCIA_AVULSA)) {
     return null
   }
@@ -96,6 +99,7 @@ export function fecharComunicadoOcorrenciaAvulsa(
   return {
     condominio: entrada.condominio,
     contrato: entrada.contrato,
+    sindico: entrada.sindico,
     data: entrada.data,
     responsavel: entrada.responsavel,
     observacoes: entrada.observacoes,
@@ -199,7 +203,7 @@ async function desenhar(
       estado.pagina?.drawText(linha, { x: MARGEM, y: estado.cursor, size: 13, font: fonteTexto, color: TINTA })
       estado.cursor -= 18
     }
-    estado.cursor -= 12
+    estado.cursor -= ESPACO_CAMPO
   }
 
   novaPagina()
@@ -210,8 +214,9 @@ async function desenhar(
 
   campo('Condomínio', comunicado.condominio)
   campo('Contrato', comunicado.contrato)
+  campo('Síndico', comunicado.sindico)
   campo('Data', dataHumana(comunicado.data))
-  campo('Responsável', comunicado.responsavel)
+  campo('Responsável ELEVA', comunicado.responsavel)
   campo('Observações', comunicado.observacoes)
 
   for (const [indice, foto] of comunicado.fotos.entries()) {

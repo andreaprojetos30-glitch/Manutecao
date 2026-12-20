@@ -1430,9 +1430,11 @@ do ADM, na ficha do condomínio, e exige contrato ativo, data e
 observações obrigatórias de até 1.800 caracteres. As fotos são
 opcionais, no máximo 6, e ficam no bucket privado `fotos`, na pasta
 `avulsas/` da própria ocorrência. O PDF oficial usa a identidade da
-ELEVA, o condomínio, o contrato, a data, o responsável e o texto
-inteiro. As fotos entram nas páginas seguintes. O comunicado aceita
-JPG e PNG. HEIC e WEBP são recusados na geração, com mensagem clara.
+ELEVA, o condomínio, o número do contrato, o síndico vigente no
+momento da geração, a data, o responsável ELEVA e o texto inteiro.
+O nome do síndico fica no arquivo emitido. As fotos entram nas
+páginas seguintes. O comunicado aceita JPG e PNG. HEIC e WEBP são
+recusados na geração, com mensagem clara.
 
 O link individual do síndico abre em `/o/`, sem login, separado do
 comprovante `/c/`. A confirmação de recebimento é obrigatória e
@@ -1539,3 +1541,31 @@ navegação ou abertura de formulário pode criar registros vazios.
 
 Quando houver decisão de negócio não definida, pare e pergunte antes de
 implementar.
+
+## 43. Ajuste final do PDF da ocorrência avulsa
+
+Em 20 de dezembro de 2026, a homologação pediu o ajuste final do PDF
+da ocorrência avulsa na branch `ocorrencia-avulsa`. A `main` e a
+`production` não foram alteradas. Não houve push, deploy, alteração
+da Vercel nem migration ou escrita no banco publicado.
+
+O PDF original e o PDF de correção passam a mostrar, abaixo do
+contrato, o campo Síndico com o nome do síndico vigente cadastrado
+no condomínio. O campo Contrato mostra somente o número. O título
+Responsável passa a ser Responsável ELEVA. A identidade visual, as
+fontes e as cores permanecem as do PDF atual. O limite de 1.800
+caracteres das observações permanece, e o texto inteiro continua no
+documento.
+
+O nome do síndico entra no arquivo no momento da geração. Os
+documentos já emitidos permanecem com o arquivo anterior. A correção
+gera um PDF novo e não reescreve o original. Sem síndico vigente, o
+comunicado não é gerado.
+
+Em 20 de dezembro de 2026, `npm test` aprovou 135 testes, sem falhas.
+`npm run test:db` concluiu com `banco ok`. Os PDFs de conferência
+ficaram em `tmp/ocorrencia-avulsa-original.pdf`,
+`tmp/ocorrencia-avulsa-correcao.pdf` e
+`tmp/ocorrencia-avulsa-1800.pdf`.
+
+A publicação continua dependendo de homologação e de autorização.

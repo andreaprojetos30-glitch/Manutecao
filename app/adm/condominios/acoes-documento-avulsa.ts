@@ -34,6 +34,10 @@ async function gerarEGuardar(
 ) {
   const ficha = await lerFichaOcorrenciaAvulsa(condominioId, ocorrenciaId)
   if (!ficha) return { erro: 'Ocorrência avulsa não encontrada.', caminho: '' }
+  if (!ficha.sindicoNome) {
+    return { erro: 'Cadastre o síndico vigente deste condomínio para gerar o comunicado.', caminho: '' }
+  }
+  if (!ficha.contratoNumero) return { erro: 'O comunicado não pôde ser gerado.', caminho: '' }
   const fotos = await fotosPdfDaOcorrencia(ficha.fotos.map((foto) => foto.caminho))
   if (fotos.erro) return { erro: fotos.erro, caminho: '' }
   const imagens = []
@@ -44,7 +48,8 @@ async function gerarEGuardar(
   }
   const gerado = await gerarPdfOcorrenciaAvulsa({
     condominio: ficha.condominioNome,
-    contrato: ficha.contratoRotulo,
+    contrato: ficha.contratoNumero,
+    sindico: ficha.sindicoNome,
     data: texto?.data ?? ficha.data,
     responsavel: ficha.responsavel,
     observacoes: texto?.observacoes ?? ficha.observacoes,

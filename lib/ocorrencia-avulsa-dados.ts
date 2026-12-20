@@ -17,6 +17,7 @@ import {
   linkOcorrenciaAvulsa,
   mensagemWhatsappOcorrenciaAvulsa,
 } from '@/lib/ocorrencia-avulsa'
+import { sindicosDoCondominio } from '@/lib/consultas-cadastro'
 import { rotuloContrato } from '@/lib/contratos'
 import {
   avaliarOrigemPublica,
@@ -59,7 +60,9 @@ export type FichaOcorrenciaAvulsa = {
   id: string
   condominioId: string
   condominioNome: string
+  contratoNumero: string
   contratoRotulo: string
+  sindicoNome: string
   data: string
   observacoes: string
   responsavel: string
@@ -130,6 +133,8 @@ export async function lerFichaOcorrenciaAvulsa(condominioId: string, ocorrenciaI
   const contrato = ocorrencia.contratos as { numero_contrato?: string } | { numero_contrato?: string }[] | null
   const condominioNome = (Array.isArray(condominio) ? condominio[0]?.nome : condominio?.nome) ?? ''
   const numero = (Array.isArray(contrato) ? contrato[0]?.numero_contrato : contrato?.numero_contrato) ?? ''
+  const sindicos = await sindicosDoCondominio(condominioId)
+  const sindicoNome = sindicos.find((sindico) => sindico.ativo)?.nome.trim() ?? ''
 
   const { data: historico } = await supabase.rpc('historico_ocorrencia_avulsa', { p_ocorrencia: ocorrenciaId })
   const bruto = objeto(historico)
@@ -162,7 +167,9 @@ export async function lerFichaOcorrenciaAvulsa(condominioId: string, ocorrenciaI
     id: ocorrencia.id,
     condominioId,
     condominioNome,
+    contratoNumero: numero.trim(),
     contratoRotulo: rotuloContrato(numero, condominioNome),
+    sindicoNome,
     data: ocorrencia.data_ocorrencia,
     observacoes: ocorrencia.observacoes,
     responsavel: ocorrencia.responsavel_nome,
