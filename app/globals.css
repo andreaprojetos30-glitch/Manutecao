@@ -408,6 +408,35 @@ h2 {
   width: min(100%, 1080px);
 }
 
+.painel h2 {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin: 32px 0 0;
+  color: var(--verde);
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.painel h2::before {
+  content: "";
+  flex: 0 0 4px;
+  width: 4px;
+  background: var(--dourado);
+}
+
+.painel .bloco {
+  margin-top: 36px;
+  padding-top: 14px;
+}
+
+.painel .bloco > h2:first-child,
+.painel .janela h2 {
+  margin-top: 0;
+}
+
 .ok {
   margin: 16px 0 0;
   padding: 12px;

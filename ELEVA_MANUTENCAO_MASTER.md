@@ -1266,7 +1266,62 @@ digitação permanece. A seleção pode ser limpa para voltar à
 visualização de todos. Os filtros de situação, status, prestador e
 período permanecem. Não houve migration.
 
-## 34. Início oficial da operação
+## 34. Hierarquia visual dos títulos da área administrativa
+
+Em 20 de dezembro de 2026, os títulos de seção da área administrativa
+passaram a ter verde-escuro, peso maior, tamanho de hierarquia e uma
+marcação vertical dourada à esquerda. O espaçamento entre as seções
+aumentou. O fundo claro e a identidade da ELEVA permanecem. Os títulos
+de referência são Recebimento dos comprovantes, Síndicos e Registrar
+novo síndico. Os textos, os fluxos e as regras de negócio não mudaram.
+
+## 35. Verificação da produção em 20 de dezembro de 2026
+
+A consulta foi só de leitura. Nenhuma configuração da Vercel e nenhum
+dado do banco publicado foram alterados.
+
+O commit publicado em `https://eleva-manutencao.vercel.app` é
+`8c9d2108685ba85c95e2149c3f252c66440924ca`, da `main`. A publicação
+automática da `main` está ativa: o commit `9a54a0b` da versão 1.30 foi
+publicado em 12 de dezembro de 2026 e, no mesmo dia, a `main` avançou
+até `8c9d210`. O CSS publicado contém o visual da ocorrência avulsa e
+não contém a janela de cancelamento.
+
+No banco publicado, as tabelas da ocorrência avulsa não existem. As
+colunas de cancelamento administrativo também não existem. A interface
+da Etapa 2 da ocorrência avulsa está no ar sem a migration
+correspondente. O cancelamento, a correção do atalho e as três
+melhorias administrativas desta branch não estão publicados.
+
+A consolidação segura preserva a `main` e a branch
+`correcao-atalho-130`. Não se envia código novo para a `main` enquanto
+a publicação automática estiver ativa. A linha operacional permanece
+em `cancelamento-adm-130`, a partir da versão 1.30, com a correção do
+atalho, o cancelamento e as melhorias administrativas. A ocorrência
+avulsa permanece na `main`. Antes de qualquer publicação, a decisão
+é: partir do commit publicado `8c9d210`, incorporar o trabalho
+operacional e aplicar só as migrations necessárias; ou publicar a
+linha operacional e retirar da produção a interface da ocorrência
+avulsa ainda sem banco. O cancelamento só pode ir ao ar depois da
+própria migration. O retorno continua sendo republicar um commit
+conhecido, como `9a54a0b` ou `8c9d210`.
+
+## 36. Testes e laboratório das melhorias administrativas
+
+Em 20 de dezembro de 2026, `npm test` aprovou 125 testes, sem falhas.
+`npm run test:db` concluiu com `banco ok`. `npx tsc --noEmit`
+permaneceu com 58 diagnósticos, todos em arquivos de teste: os 56
+preexistentes e dois novos do mesmo tipo TS5097, um da alteração de
+senha e outro da busca de condomínios. No laboratório isolado
+`http://127.0.0.1:3010`, foram vistas a Minha conta, a alteração de
+senha com recusa da senha atual incorreta, a busca de condomínios com
+seta, digitação e limpeza, os títulos de seção e a janela de
+cancelamento. A janela foi fechada sem cancelar. Nenhuma manutenção
+do laboratório ficou cancelada. O aviso público de comprovante
+invalidado permanece coberto pelos testes automatizados. Não houve
+push, deploy nem migration em produção.
+
+## 37. Início oficial da operação
 
 Em 2 de dezembro de 2026, a ELEVA concluiu as validações finais e as
 aprovou. O MVP da ELEVA Manutenção v1.28 está concluído e liberado para
@@ -1291,8 +1346,10 @@ na branch correcao-atalho-130, aprovada visualmente no computador em 12 de
 dezembro de 2026, sem publicação. A validação em celulares reais Android e
 iPhone permanece pendente. O cancelamento administrativo de preventiva e
 corretiva está na branch `cancelamento-adm-130`, sem publicação. A
-alteração de senha do ADM e a busca de condomínios também estão nessa
-branch, sem publicação. As duas evoluções acima permanecem pendentes.
+alteração de senha do ADM, a busca de condomínios e o destaque dos
+títulos administrativos também estão nessa branch, sem publicação.
+A produção publicada em 20 de dezembro de 2026 está no commit
+`8c9d210` da `main`. As duas evoluções acima permanecem pendentes.
 Fora delas, da versão 1.30, deste cancelamento e das melhorias
 administrativas autorizadas, nenhuma outra evolução está autorizada.
 

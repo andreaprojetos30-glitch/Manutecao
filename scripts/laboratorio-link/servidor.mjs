@@ -499,6 +499,7 @@ function ambientePsql(token, caminho, texto = '') {
     LAB_TOKEN: token,
     LAB_CAMINHO: caminho,
     LAB_TEXTO: texto,
+    LAB_ID: texto && UUID.test(texto) ? texto : '',
   }
 }
 
@@ -512,6 +513,7 @@ const GUARDA = String.raw`
 \getenv lab_token LAB_TOKEN
 \getenv lab_caminho LAB_CAMINHO
 \getenv lab_texto LAB_TEXTO
+\getenv lab_id LAB_ID
 do $guarda$
 begin
   if current_database() is distinct from 'eleva_manutencao_teste' then
@@ -565,10 +567,14 @@ select json_build_object(
   'status', m.status,
   'pdf_url', m.pdf_url,
   'observacao_administracao', m.observacao_administracao,
+  'cancelada_em', m.cancelada_em,
+  'cancelada_por_nome', m.cancelada_por_nome,
+  'justificativa_cancelamento', m.justificativa_cancelamento,
   'contrato_id', m.contrato_id,
+  'prestador_id', m.prestador_id,
   'condominios', json_build_object('nome', c.nome),
-  'prestadores', json_build_object('nome', p.nome),
-  'contratos', null,
+  'prestadores', case when p.id is null then null else json_build_object('nome', p.nome) end,
+  'contratos', case when ct.id is null then null else json_build_object('quantidade_visitas', ct.quantidade_visitas, 'numero_contrato', ct.numero_contrato) end,
   'itens_manutencao', (
     select coalesce(json_agg(json_build_object(
       'nome_identificacao', i.nome_identificacao,
@@ -581,8 +587,9 @@ select json_build_object(
 )::text
 from public.manutencoes m
 join public.condominios c on c.id = m.condominio_id
-join public.prestadores p on p.id = m.prestador_id
-where m.id = '${VISITA_WHATSAPP}';
+left join public.prestadores p on p.id = m.prestador_id
+left join public.contratos ct on ct.id = m.contrato_id
+where m.id = :'lab_id'::uuid;
 `,
   documento: `${GUARDA}
 select case
@@ -838,8 +845,9 @@ const servidor = createServer(async (pedido, resposta) => {
         enviar(resposta, 200, JSON.stringify(objeto ? linha : [linha]), 'application/json; charset=utf-8')
         return
       }
-      if (tabela === 'manutencoes' && caminho.searchParams.get('id') === `eq.${VISITA_WHATSAPP}`) {
-        const ficha = await consultar('ficha')
+      if (tabela === 'manutencoes' && UUID.test((caminho.searchParams.get('id') ?? '').replace(/^eq\./, ''))) {
+        const idFicha = (caminho.searchParams.get('id') ?? '').replace(/^eq\./, '').toLowerCase()
+        const ficha = await consultar('ficha', '', '', '', idFicha)
         if (!ficha) {
           console.log('GET manutencao 406')
           enviar(resposta, 406, JSON.stringify({ code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' }), 'application/json; charset=utf-8')
