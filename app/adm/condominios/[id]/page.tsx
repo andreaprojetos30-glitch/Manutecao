@@ -11,6 +11,7 @@ import { hojeIso, periodoSindico, dataHumana } from '@/lib/cadastros'
 import { destinatariosDoCondominio, lerCondominio, sindicosDoCondominio } from '@/lib/consultas-cadastro'
 import { rotuloPapelDestinatario } from '@/lib/destinatario-comprovante'
 import { contratosDoCondominio } from '@/lib/consultas-contrato'
+import { listarOcorrenciasAvulsas } from '@/lib/ocorrencia-avulsa-dados'
 import { rotuloContrato, rotuloStatusContrato, textoVisitas } from '@/lib/contratos'
 import { exigirDestino } from '@/lib/sessao'
 
@@ -41,12 +42,13 @@ export default async function CondominioPage({
     )
   }
 
-  const [sindicos, contratos, destinatarios, biblioteca, sessao] = await Promise.all([
+  const [sindicos, contratos, destinatarios, biblioteca, sessao, ocorrenciasAvulsas] = await Promise.all([
     sindicosDoCondominio(condominio.id),
     contratosDoCondominio(condominio.id),
     destinatariosDoCondominio(condominio.id),
     lerBibliotecaCondominio(condominio.id),
     exigirDestino('/adm'),
+    listarOcorrenciasAvulsas(condominio.id, condominio.nome),
   ])
   const sindicoAtivo = sindicos.find((sindico) => sindico.ativo) ?? null
 
@@ -105,6 +107,7 @@ export default async function CondominioPage({
             })),
           erroContratos: contratos.erro,
           salva: query.salvo === 'ocorrencia-avulsa',
+          historico: ocorrenciasAvulsas,
         }}
       />
 

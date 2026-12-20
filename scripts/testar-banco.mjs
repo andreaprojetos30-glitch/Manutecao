@@ -124,6 +124,8 @@ await aplicar('ocorrencia-avulsa', ler('supabase/migrations/20261212180000_ocorr
 await aplicar('testes-ocorrencia-avulsa', ler('supabase/tests/ocorrencia-avulsa.sql'))
 await aplicar('ocorrencia-avulsa-chave', ler('supabase/migrations/20261212200000_ocorrencia_avulsa_chave.sql'))
 await aplicar('testes-ocorrencia-avulsa-chave', ler('supabase/tests/ocorrencia-avulsa-chave.sql'))
+await aplicar('ocorrencia-avulsa-documento', ler('supabase/migrations/20261220210000_ocorrencia_avulsa_documento.sql'))
+await aplicar('testes-ocorrencia-avulsa-documento', ler('supabase/tests/ocorrencia-avulsa-documento.sql'))
 
 const fim = await db.query("select status from public.manutencoes where id = '00000000-0000-4000-8000-000000000060'")
 if (fim.rows[0]?.status !== 'realizada') {

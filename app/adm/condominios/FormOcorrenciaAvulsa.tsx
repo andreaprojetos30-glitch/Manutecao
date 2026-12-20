@@ -23,6 +23,8 @@ import {
   type ContratoDaOcorrencia,
   type FotoGuardadaOcorrenciaAvulsa,
 } from '@/lib/ocorrencia-avulsa'
+import type { OcorrenciaAvulsaLista } from '@/lib/ocorrencia-avulsa-dados'
+import { dataHumana } from '@/lib/cadastros'
 import { createClient } from '@/lib/supabase/client'
 
 type FotoLocal = { id: string; arquivo: File; previa: string }
@@ -41,6 +43,7 @@ export function SecaoOcorrenciaAvulsa({
   contratos,
   erroContratos,
   salva,
+  historico,
 }: {
   condominioId: string
   condominioNome: string
@@ -49,6 +52,7 @@ export function SecaoOcorrenciaAvulsa({
   contratos: ContratoDaOcorrencia[]
   erroContratos: string | null
   salva: boolean
+  historico: OcorrenciaAvulsaLista[]
 }) {
   const [aberto, setAberto] = useState(false)
 
@@ -60,7 +64,23 @@ export function SecaoOcorrenciaAvulsa({
   if (!aberto) {
     return (
       <>
-        <p className="vazio">Os comunicados de ocorrência entram aqui numa próxima etapa.</p>
+        {historico.length === 0 ? <p className="vazio">Nenhuma ocorrência avulsa deste condomínio.</p> : (
+          <ul className="historico">
+            {historico.map((item) => (
+              <li key={item.id}>
+                <div>
+                  <strong>Ocorrência avulsa {dataHumana(item.data)}</strong>
+                  <span className="meta">{item.contrato} · {item.responsavel} · {item.situacao}</span>
+                </div>
+                <div className="acoes">
+                  <a className="botao botao-secundario" href={`/adm/condominios/${condominioId}/ocorrencias/${item.id}`}>
+                    Abrir
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="acoes">
           <button type="button" onClick={() => setAberto(true)}>
             + Nova ocorrência avulsa

@@ -169,6 +169,48 @@ export function serializarRascunhoOcorrenciaAvulsa(rascunho: RascunhoOcorrenciaA
   })
 }
 
+export function caminhoPdfOcorrenciaAvulsa(ocorrenciaId: string, ordem: number) {
+  const ocorrencia = ocorrenciaId.trim().toLowerCase()
+  if (!idValido(ocorrencia) || !Number.isInteger(ordem) || ordem < 1) return null
+  return ordem === 1
+    ? `avulsas/${ocorrencia}/comunicado.pdf`
+    : `avulsas/${ocorrencia}/correcao-${ordem}.pdf`
+}
+
+export function caminhoPdfOcorrenciaAvulsaPermitido(ocorrenciaId: string, caminho: string) {
+  const ocorrencia = ocorrenciaId.trim().toLowerCase()
+  if (!idValido(ocorrencia) || !caminho || caminho !== caminho.trim()) return false
+  if (caminho.includes('..') || caminho.includes('\\') || caminho.includes('://')) return false
+  return caminho === `avulsas/${ocorrencia}/comunicado.pdf`
+    || new RegExp(`^avulsas/${ocorrencia}/correcao-[2-9]\\d*\\.pdf$`).test(caminho)
+}
+
+export function linkOcorrenciaAvulsa(origem: string, token: string) {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null
+  const base = origem.replace(/\/$/, '')
+  if (!base) return `/o/${token}`
+  return `${base}/o/${token}`
+}
+
+export function mensagemWhatsappOcorrenciaAvulsa(condominio: string, url: string, lembrete = false) {
+  const nome = condominio.trim()
+  if (!nome || !url.startsWith('https://') || /localhost|127\.0\.0\.1|\[::1\]/i.test(url)) return null
+  if (!url.includes('/o/')) return null
+  const corpo = lembrete
+    ? [
+        `Olá. A ocorrência avulsa no ${nome} continua aguardando confirmação.`,
+        'Este é um lembrete do envio já realizado. O link segue o mesmo.',
+        url,
+      ]
+    : [
+        `Olá. Segue a ocorrência avulsa no ${nome}.`,
+        url,
+        '',
+        'Pedimos a confirmação do recebimento neste link.',
+      ]
+  return ['ELEVA', '', ...corpo].join('\n')
+}
+
 export function mensagemOcorrenciaAvulsa(message: string) {
   if (/https?:\/\//i.test(message)) return 'Não foi possível salvar. Verifique a conexão e tente de novo.'
   const conhecidas = [
@@ -185,6 +227,15 @@ export function mensagemOcorrenciaAvulsa(message: string) {
     'A foto precisa ficar na pasta da ocorrência avulsa',
     'A ocorrência avulsa aceita até 6 fotos',
     'Não foi possível salvar',
+    'O comunicado ainda não tem PDF',
+    'Gere o comunicado de novo antes de enviar',
+    'Este comunicado já foi confirmado',
+    'A correção fica disponível depois do envio',
+    'Não há responsável autorizado para receber o comprovante',
+    'Informe o WhatsApp de quem recebe os comprovantes',
+    'Não há link vigente para este comprovante',
+    'O comunicado não pôde ser gerado',
+    'Não foi possível incluir a foto no documento',
   ]
   const encontrada = conhecidas.find((texto) => message.includes(texto))
   if (encontrada) return encontrada.endsWith('.') ? encontrada : `${encontrada}.`

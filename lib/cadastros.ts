@@ -394,5 +394,7 @@ export function textoSalvo(codigo: string | undefined) {
   if (codigo === 'pendencia' || codigo === 'orcamento') return 'A pendência segue com a administração. O comprovante aguarda a observação e a liberação.'
   if (codigo === 'retorno') return 'Retorno técnico programado.'
   if (codigo === 'ocorrencia-avulsa') return 'Ocorrência avulsa salva.'
+  if (codigo === 'comunicado-avulsa') return 'Comunicado gerado.'
+  if (codigo === 'correcao-avulsa') return 'Correção registrada. O documento original permanece.'
   return null
 }

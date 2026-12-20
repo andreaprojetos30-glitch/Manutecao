@@ -1,6 +1,7 @@
 import { SecaoOcorrenciaAvulsa } from '@/app/adm/condominios/FormOcorrenciaAvulsa'
 import { dataHumana } from '@/lib/cadastros'
 import type { ContratoDaOcorrencia } from '@/lib/ocorrencia-avulsa'
+import type { OcorrenciaAvulsaLista } from '@/lib/ocorrencia-avulsa-dados'
 import {
   anoBiblioteca,
   categoriaBiblioteca,
@@ -36,6 +37,7 @@ export function AcessosCondominio({
     contratos: ContratoDaOcorrencia[]
     erroContratos: string | null
     salva: boolean
+    historico: OcorrenciaAvulsaLista[]
   }
 }) {
   const ano = anoBiblioteca(anoPedido)
@@ -88,6 +90,7 @@ export function AcessosCondominio({
           contratos={ocorrenciaAvulsa.contratos}
           erroContratos={ocorrenciaAvulsa.erroContratos}
           salva={ocorrenciaAvulsa.salva}
+          historico={ocorrenciaAvulsa.historico}
         />
       </section>
     </>

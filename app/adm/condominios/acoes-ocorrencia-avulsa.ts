@@ -161,5 +161,5 @@ export async function concluirOcorrenciaAvulsa(
   if (error) return { erro: mensagemOcorrenciaAvulsa(error.message) }
 
   revalidatePath(`/adm/condominios/${condominioId}`)
-  redirect(`/adm/condominios/${condominioId}?salvo=ocorrencia-avulsa`)
+  redirect(`/adm/condominios/${condominioId}/ocorrencias/${ocorrenciaId}?salvo=ocorrencia-avulsa`)
 }

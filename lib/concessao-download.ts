@@ -30,12 +30,12 @@ export function abrirConcessao(valor: string, agoraSegundos: number, segredo: st
   return { manutencaoId: manutencaoId.toLowerCase(), exp }
 }
 
-export function opcoesCookieConcessao(token: string, seguro: boolean) {
+export function opcoesCookieConcessao(token: string, seguro: boolean, caminho: 'c' | 'o' = 'c') {
   return {
     httpOnly: true as const,
     sameSite: 'lax' as const,
     secure: seguro,
-    path: `/c/${token}`,
+    path: `/${caminho}/${token}`,
     maxAge: PRAZO_CONCESSAO_SEGUNDOS,
   }
 }

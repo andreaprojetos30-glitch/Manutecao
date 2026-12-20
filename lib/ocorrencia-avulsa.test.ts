@@ -5,6 +5,9 @@ import { textoSalvo } from './cadastros'
 import {
   caminhoFotoOcorrenciaAvulsa,
   caminhoFotoOcorrenciaAvulsaPermitido,
+  caminhoPdfOcorrenciaAvulsa,
+  linkOcorrenciaAvulsa,
+  mensagemWhatsappOcorrenciaAvulsa,
   contratoDoRascunho,
   escolhaContratoAvulso,
   lerRascunhoOcorrenciaAvulsa,
@@ -141,4 +144,16 @@ test('o cadastro entra só na seção de ocorrências da ficha', () => {
   assert.equal(acoes.includes('registrar_ocorrencia'), false)
   assert.equal(acoes.includes("revalidatePath('/prestador')"), false)
   assert.equal(acoes.includes('criar_ocorrencia_avulsa'), true)
+})
+
+test('o comunicado, o link e a mensagem da ocorrência avulsa ficam isolados da manutenção', () => {
+  const ocorrencia = '00000000-0000-4000-8000-0000000000ab'
+  const token = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJK123456'
+  assert.equal(caminhoPdfOcorrenciaAvulsa(ocorrencia, 1), `avulsas/${ocorrencia}/comunicado.pdf`)
+  assert.equal(caminhoPdfOcorrenciaAvulsa(ocorrencia, 2), `avulsas/${ocorrencia}/correcao-2.pdf`)
+  assert.equal(linkOcorrenciaAvulsa('https://manutencao.eleva.example', token), `https://manutencao.eleva.example/o/${token}`)
+  const mensagem = mensagemWhatsappOcorrenciaAvulsa('Condomínio Laboratório', `https://manutencao.eleva.example/o/${token}`)
+  assert.equal(mensagem?.includes('/c/'), false)
+  assert.equal(mensagem?.includes('ocorrência avulsa'), true)
+  assert.equal(mensagemWhatsappOcorrenciaAvulsa('Condomínio Laboratório', `https://manutencao.eleva.example/c/${token}`), null)
 })

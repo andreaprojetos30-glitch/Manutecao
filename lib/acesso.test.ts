@@ -20,6 +20,7 @@ test('anônimo permanece no login, na ativação e no link do síndico', () => {
   assert.equal(redirecionar({ ...base, pathname: '/ativar/abc' }), null)
   assert.equal(redirecionar({ ...base, pathname: '/c' }), null)
   assert.equal(redirecionar({ ...base, pathname: '/c/abc' }), null)
+  assert.equal(redirecionar({ ...base, pathname: '/o/abc' }), null)
   assert.equal(redirecionar({ ...base, pathname: '/definir-senha' }), null)
   assert.equal(redirecionar({ ...base, pathname: '/adm' }), '/login')
   assert.equal(redirecionar({ ...base, pathname: '/prestador' }), '/prestador/sem-sessao')

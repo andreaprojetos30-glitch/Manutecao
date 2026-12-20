@@ -15,7 +15,7 @@ function caminhoAtivacao(pathname: string) {
 }
 
 function caminhoConfirmacao(pathname: string) {
-  return pathname === '/c' || pathname.startsWith('/c/')
+  return pathname === '/c' || pathname.startsWith('/c/') || pathname === '/o' || pathname.startsWith('/o/')
 }
 
 function caminhoDefinirSenha(pathname: string) {
