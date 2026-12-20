@@ -227,6 +227,50 @@ button.botao-perigo:hover:not(:disabled) {
   margin-top: 22px;
 }
 
+.painel-topo {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 16px;
+}
+
+.minha-conta {
+  position: relative;
+}
+
+.minha-conta > button {
+  min-height: 44px;
+}
+
+.minha-conta-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 12;
+  display: grid;
+  gap: 8px;
+  min-width: 180px;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 20px rgba(30, 58, 43, 0.12);
+}
+
+.minha-conta-menu a {
+  display: block;
+  padding: 10px 12px;
+  color: var(--verde);
+  text-decoration: none;
+  background: var(--creme);
+}
+
+.minha-conta-menu .sair {
+  margin-top: 0;
+}
+
+.minha-conta-menu .sair button {
+  width: 100%;
+}
+
 .perfil {
   margin-top: 18px;
   padding-top: 14px;

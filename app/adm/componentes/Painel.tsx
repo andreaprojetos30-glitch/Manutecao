@@ -1,5 +1,5 @@
 import { Moldura } from '@/app/componentes/Moldura'
-import { Sair } from '@/app/componentes/Sair'
+import { MinhaConta } from '@/app/adm/componentes/MinhaConta'
 
 const itens = [
   { id: 'condominios', href: '/adm/condominios', rotulo: 'Condomínios' },
@@ -16,6 +16,9 @@ export function Painel({ atual, extenso = false, children }: { atual: Secao; ext
   return (
     <Moldura largo>
       <div className={extenso ? 'painel painel-extenso' : 'painel'}>
+        <div className="painel-topo">
+          <MinhaConta />
+        </div>
         {atual === 'inicio' ? null : (
           <nav className="atalhos" aria-label="Áreas">
             <a href="/adm">Início</a>
@@ -27,7 +30,6 @@ export function Painel({ atual, extenso = false, children }: { atual: Secao; ext
           </nav>
         )}
         {children}
-        <Sair />
       </div>
     </Moldura>
   )

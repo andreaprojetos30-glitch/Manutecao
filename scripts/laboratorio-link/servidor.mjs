@@ -17,7 +17,7 @@ const PSQL = 'C:\\Program Files\\PostgreSQL\\17\\bin\\psql.exe'
 const ADMIN_ID = '1ab00000-0000-4000-8000-000000000001'
 const VISITA_WHATSAPP = '1ab00000-0000-4000-8000-0000000000c0'
 const EMAIL_LAB = 'adm.laboratorio@eleva.teste'
-const SENHA_LAB = 'laboratorio-local'
+let senhaLab = 'laboratorio-local'
 // Comprovante da manutenção fictícia. O exemplo tmp/comprovante-visita.pdf é outra visita.
 const PDF_FIXO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tmp/comprovante-laboratorio.pdf')
 const PASTA_CONFIRMACAO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tmp/laboratorio-confirmacoes')
@@ -764,6 +764,24 @@ const servidor = createServer(async (pedido, resposta) => {
       return
     }
 
+    if (pedido.method === 'PUT' && caminho.pathname === '/auth/v1/user') {
+      if (!lerJwt(autorizacao(pedido), 'acesso')) {
+        console.log('PUT auth 401')
+        enviar(resposta, 401, JSON.stringify({ message: 'sem sessao' }), 'application/json; charset=utf-8')
+        return
+      }
+      const bruto = JSON.parse((await lerCorpo(pedido)).toString('utf8') || '{}')
+      if (typeof bruto?.password === 'string' && bruto.password.length >= 8) {
+        senhaLab = bruto.password
+        console.log('PUT auth 200')
+        enviar(resposta, 200, JSON.stringify(usuarioLab()), 'application/json; charset=utf-8')
+        return
+      }
+      console.log('PUT auth 400')
+      enviar(resposta, 400, JSON.stringify({ message: 'senha recusada' }), 'application/json; charset=utf-8')
+      return
+    }
+
     if (pedido.method === 'POST' && caminho.pathname === '/auth/v1/logout') {
       console.log('POST logout 204')
       resposta.writeHead(204)
@@ -774,7 +792,7 @@ const servidor = createServer(async (pedido, resposta) => {
     if (pedido.method === 'POST' && caminho.pathname === '/auth/v1/token' && cabecalho(pedido, 'apikey') === ANON) {
       const bruto = JSON.parse((await lerCorpo(pedido)).toString('utf8'))
       const tipo = caminho.searchParams.get('grant_type')
-      if (tipo === 'password' && bruto?.email === EMAIL_LAB && bruto?.password === SENHA_LAB) {
+      if (tipo === 'password' && bruto?.email === EMAIL_LAB && bruto?.password === senhaLab) {
         console.log('POST login 200')
         enviar(resposta, 200, JSON.stringify(sessaoLab()), 'application/json; charset=utf-8')
         return
