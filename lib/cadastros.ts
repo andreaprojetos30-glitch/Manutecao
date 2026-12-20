@@ -375,7 +375,7 @@ export function textoSalvo(codigo: string | undefined) {
   if (codigo === 'execucao-retirada') return 'Liberação retirada. O prestador deixa de ver esta manutenção.'
   if (codigo === 'prestador') return 'Prestador desta manutenção alterado. A liberação anterior, se havia, foi retirada.'
   if (codigo === 'excluida') return 'Manutenção avulsa excluída.'
-  if (codigo === 'cancelada') return 'Manutenção avulsa cancelada. O histórico foi preservado.'
+  if (codigo === 'cancelada') return 'Manutenção cancelada. O histórico foi preservado.'
   if (codigo === 'equipamento-ok') return 'Equipamento registrado como OK.'
   if (codigo === 'ocorrencia') return 'Ocorrência registrada.'
   if (codigo === 'finalizada') return 'Manutenção finalizada.'

@@ -17,6 +17,6 @@ export async function confirmarRealizacao(formData: FormData) {
     if (gravou) redirect(`/c/${token}/pronto`)
     redirect(`/c/${token}`)
   }
-  if (resultado.estado === 'encerrada') redirect(`/c/${token}`)
+  if (resultado.estado === 'encerrada' || resultado.estado === 'invalidada') redirect(`/c/${token}`)
   redirect('/c')
 }

@@ -280,10 +280,12 @@ Status da visita:
 - A liberação do comprovante passa essa visita para `realizada`,
   qualquer que seja a situação da ocorrência. A ocorrência continua
   aberta até a ELEVA resolvê-la.
-- `cancelada` somente pelo ADM, e somente em manutenção avulsa que ainda
-  não esteja realizada, aguardando administração ou cancelada. Visita
-  preventiva do contrato não usa este status. Corretiva e retorno também
-  não são cancelados.
+- `cancelada` somente pelo ADM. Na manutenção avulsa, o fluxo já
+  existente permanece: só enquanto ela não estiver realizada,
+  aguardando administração ou cancelada. Preventiva e corretiva podem
+  ser canceladas pelo ADM, inclusive depois de realizadas e liberadas,
+  com justificativa obrigatória. O retorno complementar não é
+  cancelado. O registro anterior também não é cancelado.
 
 ### historico_reagendamentos
 
@@ -391,10 +393,9 @@ não altera essa contagem nem a numeração da visita. Restante é a
 preventiva ainda `programada` ou `em_execucao`. A próxima é a de menor
 número entre as restantes, com a data atual daquela visita. Antes da
 geração, as restantes são as que serão programadas e a próxima usa a
-data mensal. A visita preventiva do contrato não é cancelada. Se alguma
-já estiver cancelada antes desta regra, ela continua fora das realizadas
-e das restantes e não libera número novo. Avulsa, corretiva e retorno
-técnico não consomem o saldo.
+data mensal. A preventiva cancelada fica fora das realizadas e das
+restantes e não libera número novo. A numeração das demais visitas
+permanece. Avulsa, corretiva e retorno técnico não consomem o saldo.
 
 Depois da programação, a quantidade anterior só aumenta pela retirada
 de visitas iniciais ainda intactas. A retirada informa quantas saem
@@ -456,16 +457,31 @@ visitas nem a programação dos contratos.
 
 Visita já iniciada, realizada, aguardando administração ou cancelada não
 é apagada. Manutenção preventiva do contrato não pode ser excluída
-individualmente e não pode ser cancelada. A data dela só muda pelo
+individualmente. A data da preventiva programada só muda pelo
 reagendamento, que preserva a numeração, o saldo contratual e o
 histórico.
 
-O cancelamento administrativo existe somente para manutenção avulsa, e
+O cancelamento da manutenção avulsa permanece no fluxo já existente, e
 somente enquanto ela não estiver realizada, aguardando administração ou
 já cancelada. O ADM confirma na tela. A visita permanece gravada, com o
 histórico, e o status passa a `cancelada`. Essa operação não altera a
-programação nem o saldo de nenhum contrato. Corretiva e retorno não se
-cancelam por este fluxo.
+programação nem o saldo de nenhum contrato.
+
+O ADM também cancela preventiva e corretiva na ficha, inclusive quando
+já realizadas e liberadas. A tela pede confirmação, identifica a
+manutenção, avisa que o histórico será preservado e exige justificativa.
+O banco grava status `cancelada`, data, hora, ADM responsável e
+justificativa. Não há exclusão definitiva. A manutenção cancelada sai
+das pendências, não aceita novo preenchimento e não entra nas contagens
+de execução nem nos indicadores contratuais. A numeração e a
+programação das demais visitas permanecem. Cancelar corretiva não mexe
+na contagem das preventivas. Comprovante já gerado permanece,
+identificado como invalidado na ficha e no acesso público. Novas
+confirmações do síndico ficam impedidas. Confirmações anteriores,
+inclusive manuais, permanecem. Ocorrências vinculadas e seus status
+permanecem, sem encerramento automático. Cancelamento duplicado é
+recusado. Outras manutenções não mudam. Retorno complementar não entra
+neste fluxo.
 
 A retirada de visitas intactas, usada para contabilizar manutenções
 feitas antes da implantação, continua sendo outra operação. Ela soma a
@@ -737,9 +753,10 @@ Ela não cria usuário, não altera perfil e não consulta a operação.
 RLS/políticas por perfil. Prestador só acessa dados necessários às
 visitas atribuídas. ADM acessa operação completa. Não confiar em
 ocultação frontend. Storage protegido para fotos/PDFs. Nunca expor
-chaves privadas. Cancelamento só de manutenção avulsa e só pelo ADM,
-também no banco. Visita preventiva do contrato não muda para `cancelada`
-nem pela função nem por atualização direta.
+chaves privadas. Cancelamento só pelo ADM, também no banco. A avulsa
+continua no fluxo já existente. Preventiva e corretiva só mudam para
+`cancelada` pela função administrativa, com justificativa. Atualização
+direta do status continua bloqueada.
 
 ## 19. Integridade/auditoria
 
@@ -805,8 +822,9 @@ O sistema deve passar ponta a ponta por:
 23. não há autocadastro;
 24. usuário sem perfil `admin` ou `prestador` não entra nas áreas
     operacionais;
-25. cancelamento só de manutenção avulsa, pelo ADM; visita preventiva
-    do contrato não cancela, só reagenda.
+25. cancelamento pelo ADM: avulsa no fluxo já existente; preventiva e
+    corretiva com justificativa, preservando histórico, numeração e
+    ocorrências.
 
 ## 24. Testes obrigatórios
 
@@ -1192,7 +1210,45 @@ e a suíte não foi repetida. A suíte npm test já executada nesta correção
 aprovou 120 testes, com 0 falhas. A validação em celulares reais Android
 e iPhone permanece pendente.
 
-## 31. Início oficial da operação
+## 31. Cancelamento administrativo de manutenção
+
+Em 20 de dezembro de 2026, o cancelamento administrativo de preventiva e
+corretiva foi implementado na branch `cancelamento-adm-130`, a partir de
+`correcao-atalho-130` no commit `e2bc30a`. A `main` e a branch original
+do atalho permanecem. Os commits da ocorrência avulsa não entram nesta
+branch. Não houve push, deploy, migration em produção nem cancelamento
+de manutenção real.
+
+O botão **Cancelar manutenção** fica na ficha, só para o ADM. A janela
+identifica a manutenção, avisa que o histórico será preservado, exige
+justificativa e oferece Voltar e Confirmar cancelamento. A avulsa
+continua com o fluxo anterior. Preventiva e corretiva podem ser
+canceladas mesmo depois de realizadas e liberadas. O retorno
+complementar e o registro anterior não entram neste fluxo.
+
+A migration `20261220160000_cancelamento_administrativo` acrescenta
+data, responsável e justificativa do cancelamento, atualiza a função
+administrativa e impede nova confirmação pública, identificando o
+comprovante invalidado. O comprovante original permanece. Ocorrências
+permanecem com o status que já tinham. A preventiva cancelada sai das
+realizadas e das restantes, sem renumerar as demais visitas. Cancelar
+corretiva não altera a contagem preventiva.
+
+Em 20 de dezembro de 2026, `npm test` aprovou 120 testes, sem falhas.
+`npm run test:db` concluiu com `banco ok` no PGlite, em memória.
+`npx tsc --noEmit` permaneceu com os mesmos 56 diagnósticos preexistentes
+da branch de origem, todos em arquivos de teste. No laboratório isolado
+`http://127.0.0.1:3010`, a ficha da preventiva programada mostrou o botão
+**Cancelar manutenção** e a janela com identificação, aviso de histórico
+preservado, justificativa, Voltar e Confirmar cancelamento. A janela foi
+fechada sem cancelar. A avulsa manteve o fluxo anterior. O aviso público
+de comprovante invalidado permanece coberto pelos testes automatizados e
+aguarda validação visual do ADM. A validação do atalho em celulares reais
+continua pendente. A publicação depende de migration no banco publicado.
+A manutenção real do Residencial João Faustino Monteiro não foi
+cancelada.
+
+## 32. Início oficial da operação
 
 Em 2 de dezembro de 2026, a ELEVA concluiu as validações finais e as
 aprovou. O MVP da ELEVA Manutenção v1.28 está concluído e liberado para
@@ -1215,8 +1271,10 @@ na tela inicial do celular, foi publicada em 12 de dezembro de 2026, sem
 migração e sem alteração de dados oficiais. A correção da orientação está
 na branch correcao-atalho-130, aprovada visualmente no computador em 12 de
 dezembro de 2026, sem publicação. A validação em celulares reais Android e
-iPhone permanece pendente. As duas evoluções acima permanecem pendentes.
-Fora delas e da versão 1.30, nenhuma outra evolução está autorizada.
+iPhone permanece pendente. O cancelamento administrativo de preventiva e
+corretiva está na branch `cancelamento-adm-130`, sem publicação. As duas
+evoluções acima permanecem pendentes. Fora delas, da versão 1.30 e deste
+cancelamento autorizado, nenhuma outra evolução está autorizada.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,

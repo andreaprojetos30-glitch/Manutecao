@@ -18,7 +18,10 @@ import {
   textoRegistroAnterior,
   textoManutencoes,
   validarAvulsa,
+  identificacaoCancelamento,
+  podeCancelarAdministrativamente,
   validarCancelamento,
+  validarCancelamentoAdministrativo,
   validarReagendamento,
   validarTrocaPrestador,
   visitaAtrasada,
@@ -86,8 +89,17 @@ test('filtros e reagendamento não aceitam data inválida nem a mesma data', () 
   assert.equal(validarCancelamento('avulsa', 'programada'), null)
   assert.equal(validarCancelamento('avulsa', 'em_execucao'), null)
   assert.equal(validarCancelamento('avulsa', 'realizada'), 'Visita já encerrada.')
-  assert.equal(validarCancelamento('avulsa', 'cancelada'), 'Visita já encerrada.')
-  assert.match(textoSalvo('cancelada') ?? '', /avulsa cancelada/)
+  assert.equal(validarCancelamento('avulsa', 'cancelada'), 'Esta manutenção já está cancelada.')
+  assert.equal(podeCancelarAdministrativamente('preventiva', 'realizada', false), true)
+  assert.equal(podeCancelarAdministrativamente('corretiva', 'programada', false), true)
+  assert.equal(podeCancelarAdministrativamente('avulsa', 'programada', false), false)
+  assert.equal(podeCancelarAdministrativamente('preventiva', 'cancelada', false), false)
+  assert.equal(podeCancelarAdministrativamente('preventiva', 'programada', true), false)
+  assert.equal(validarCancelamentoAdministrativo('preventiva', 'realizada', false, ''), 'Informe a justificativa do cancelamento.')
+  assert.equal(validarCancelamentoAdministrativo('corretiva', 'realizada', false, 'Lançada por engano.'), null)
+  assert.equal(validarCancelamentoAdministrativo('avulsa', 'programada', false, 'Motivo'), 'O cancelamento da manutenção avulsa permanece no fluxo já existente.')
+  assert.match(identificacaoCancelamento('preventiva', 12, 36, 'Residencial Teste', '2026-12-14'), /Visita 12\/36/)
+  assert.match(textoSalvo('cancelada') ?? '', /histórico foi preservado/)
   assert.match(mensagemManutencao('Manutenção já iniciada não pode ser excluída'), /já iniciada/)
   assert.match(dataHoraHumana('2026-10-09T15:30:00.000Z'), /09\/10\/2026/)
 })
@@ -170,13 +182,19 @@ test('avulsa exige condomínio, data, prestador e equipamentos da lista', () => 
   assert.equal(tela.includes('textoLiberacaoAgenda'), true)
   assert.equal(tela.includes('marca-liberacao'), true)
   assert.equal(tela.includes('rotuloStatusVisita'), true)
-  assert.equal(detalhe.includes('Visita preventiva do contrato não pode ser cancelada'), true)
+  assert.equal(detalhe.includes('Cancelar manutenção'), true)
   assert.equal(detalhe.includes('Excluir manutenção'), true)
   assert.equal(detalhe.includes('Confirmo a exclusão desta manutenção avulsa'), true)
   assert.equal(detalhe.includes('Confirmo o cancelamento desta manutenção avulsa'), true)
   assert.equal(detalhe.includes("visita.tipo === 'avulsa' && visita.status === 'programada'"), true)
   assert.equal(detalhe.includes("visita.tipo === 'avulsa' && (visita.status === 'programada' || visita.status === 'em_execucao')"), true)
   assert.equal(detalhe.includes('cancelarManutencaoAvulsa'), true)
+  assert.equal(detalhe.includes('podeCancelarAdministrativamente'), true)
+  const janela = fs.readFileSync('app/adm/manutencoes/CancelarManutencaoAdm.tsx', 'utf8')
+  assert.equal(janela.includes('Confirmar cancelamento'), true)
+  assert.equal(janela.includes('Voltar'), true)
+  assert.equal(janela.includes('justificativa'), true)
+  assert.equal(janela.includes('O registro será cancelado, mas o histórico será preservado.'), true)
   assert.equal(inicio.includes('/adm/manutencoes'), true)
 })
 

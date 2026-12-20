@@ -8,7 +8,7 @@ import { emitirLinkDoAdm, origemDaRequisicao, revogarLinkDoAdm } from '@/lib/con
 import { emitirLinkCifrado } from '@/lib/whatsapp-comprovante-dados'
 import { normalizarObservacaoAdministracao } from '@/lib/comprovante'
 import { adaptarBucket, integrarComprovante, type LeitorComprovante } from '@/lib/comprovante-liberacao'
-import { mensagemManutencao, validarAvulsa, validarCancelamento, validarReagendamento, validarTrocaPrestador } from '@/lib/manutencoes'
+import { mensagemManutencao, validarAvulsa, validarCancelamento, validarCancelamentoAdministrativo, validarReagendamento, validarTrocaPrestador } from '@/lib/manutencoes'
 import { validarDependeOrcamento, validarRetorno, validarTratamento } from '@/lib/ocorrencias'
 
 export type EstadoForm = { erro: string }
@@ -280,5 +280,36 @@ export async function cancelarManutencaoAvulsa(formData: FormData) {
   const { error } = await supabase.rpc('cancelar_manutencao', { p_id: id })
   if (error) redirect(`${caminho}?erro=${encodeURIComponent(mensagemManutencao(error.message))}`)
   atualizar(id)
+  redirect(`${caminho}?salvo=cancelada`)
+}
+
+export async function cancelarManutencaoAdministrativa(formData: FormData) {
+  const id = texto(formData, 'id').trim()
+  const caminho = idValido(id) ? `/adm/manutencoes/${id}` : '/adm/manutencoes'
+  if (!idValido(id)) redirect(`${caminho}?erro=${encodeURIComponent('Visita não encontrada.')}`)
+
+  const supabase = await clienteAdm()
+  const { data: visita, error: leitura } = await supabase
+    .from('manutencoes')
+    .select('tipo, status, registro_anterior')
+    .eq('id', id)
+    .maybeSingle()
+  if (leitura || !visita) redirect(`${caminho}?erro=${encodeURIComponent('Visita não encontrada.')}`)
+  const recusa = validarCancelamentoAdministrativo(
+    String(visita.tipo ?? ''),
+    String(visita.status ?? ''),
+    visita.registro_anterior === true,
+    texto(formData, 'justificativa'),
+  )
+  if (recusa) redirect(`${caminho}?erro=${encodeURIComponent(recusa)}`)
+
+  const { error } = await supabase.rpc('cancelar_manutencao_administrativa', {
+    p_id: id,
+    p_justificativa: texto(formData, 'justificativa'),
+  })
+  if (error) redirect(`${caminho}?erro=${encodeURIComponent(mensagemManutencao(error.message))}`)
+  atualizar(id)
+  revalidatePath('/adm/contratos')
+  if (visita) revalidatePath('/adm')
   redirect(`${caminho}?salvo=cancelada`)
 }

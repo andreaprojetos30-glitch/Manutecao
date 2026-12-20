@@ -57,6 +57,9 @@ export type VisitaDetalhe = VisitaLista & {
   comprovanteLiberado: boolean
   execucaoLiberada: boolean
   observacaoAdministracao: string | null
+  canceladaEm: string | null
+  canceladaPorNome: string | null
+  justificativaCancelamento: string | null
   equipamentos: EquipamentoDaVisita[]
 }
 
@@ -233,7 +236,7 @@ export async function lerManutencao(id: string) {
   const supabase = await clienteAdm()
   const { data, error } = await supabase
     .from('manutencoes')
-    .select('id, tipo, numero_visita, data_programada_original, data_programada_atual, data_realizada, registro_anterior, status, execucao_liberada_em, pdf_url, observacao_administracao, contrato_id, prestador_id, condominios(nome), prestadores(nome), contratos(quantidade_visitas, numero_contrato), itens_manutencao(nome_identificacao, resultado, ocorrencias(id, status_ocorrencia, providencia, solucao, resolvida_no_local, descricao_original, foto_url, necessita_orcamento, orcamento_informado))')
+    .select('id, tipo, numero_visita, data_programada_original, data_programada_atual, data_realizada, registro_anterior, status, execucao_liberada_em, pdf_url, observacao_administracao, cancelada_em, cancelada_por_nome, justificativa_cancelamento, contrato_id, prestador_id, condominios(nome), prestadores(nome), contratos(quantidade_visitas, numero_contrato), itens_manutencao(nome_identificacao, resultado, ocorrencias(id, status_ocorrencia, providencia, solucao, resolvida_no_local, descricao_original, foto_url, necessita_orcamento, orcamento_informado))')
     .eq('id', id)
     .maybeSingle()
   if (error || !data) return null
@@ -251,6 +254,9 @@ export async function lerManutencao(id: string) {
     prestador_id: string | null
     pdf_url: string | null
     observacao_administracao: string | null
+    cancelada_em: string | null
+    cancelada_por_nome: string | null
+    justificativa_cancelamento: string | null
     contrato_id: string | null
     condominios: Relacao
     prestadores: Relacao
@@ -301,6 +307,9 @@ export async function lerManutencao(id: string) {
     comprovanteLiberado: caminhoComprovante(linha.id) !== null && linha.pdf_url === caminhoComprovante(linha.id),
     execucaoLiberada: linha.execucao_liberada_em != null,
     observacaoAdministracao: linha.observacao_administracao?.replace(/\s+/g, ' ').trim() || null,
+    canceladaEm: linha.cancelada_em,
+    canceladaPorNome: linha.cancelada_por_nome?.replace(/\s+/g, ' ').trim() || null,
+    justificativaCancelamento: linha.justificativa_cancelamento?.replace(/\s+/g, ' ').trim() || null,
     condominio_nome: nomeRelacionado(linha.condominios),
     prestador_nome: nomeRelacionado(linha.prestadores) || null,
     equipamentos: (linha.itens_manutencao ?? [])

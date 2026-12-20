@@ -1,4 +1,4 @@
-import { CartaoConfirmacao, CartaoEncerrado, CartaoIndisponivel } from '@/app/c/CartaoLink'
+import { CartaoConfirmacao, CartaoEncerrado, CartaoIndisponivel, CartaoInvalidado } from '@/app/c/CartaoLink'
 import { vistaPublica } from '@/lib/confirmacao-sindico'
 import { lerLinkPublico } from '@/lib/confirmacao-sindico-dados'
 
@@ -19,6 +19,7 @@ export default async function ConfirmacaoSindicoPage({
   const query = await searchParams
   const leitura = await lerLinkPublico(token)
   if (!leitura) return <CartaoIndisponivel />
+  if (leitura.estado === 'invalidada') return <CartaoInvalidado />
   if (leitura.estado === 'encerrada') return <CartaoEncerrado />
 
   const vista = vistaPublica(leitura.pagina)

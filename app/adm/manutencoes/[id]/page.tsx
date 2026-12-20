@@ -2,6 +2,7 @@ import { Avisos } from '@/app/adm/componentes/Avisos'
 import { BotaoSubmit } from '@/app/adm/componentes/BotaoSubmit'
 import { Painel } from '@/app/adm/componentes/Painel'
 import { armazenarLiberacaoComprovante, autorizarLiberacaoComprovante, cancelarManutencaoAvulsa, excluirManutencaoAvulsa, liberarExecucao, reagendarVisita, retirarLiberacaoExecucao, trocarPrestadorVisita } from '@/app/adm/manutencoes/acoes'
+import { CancelarManutencaoAdm } from '@/app/adm/manutencoes/CancelarManutencaoAdm'
 import { EnvioWhatsapp } from '@/app/adm/manutencoes/EnvioWhatsapp'
 import { LinkSindico } from '@/app/adm/manutencoes/LinkSindico'
 import { TratamentoOcorrencia } from '@/app/adm/manutencoes/TratamentoOcorrencia'
@@ -9,7 +10,7 @@ import { dataHumana, hojeIso } from '@/lib/cadastros'
 import { listarPrestadores } from '@/lib/consultas-cadastro'
 import { opcoesPrestador } from '@/lib/consultas-contrato'
 import { historicoExecucao, historicoOcorrencias, historicoReagendamentos, lerManutencao, retornosOcorrencias, type EquipamentoDaVisita } from '@/lib/consultas-manutencao'
-import { dataHoraHumana, fraseManutencaoPdf, rotuloManutencao, textoHistoricoExecucao, textoRegistroAnterior, visitaAtrasada } from '@/lib/manutencoes'
+import { dataHoraHumana, fraseManutencaoPdf, identificacaoCancelamento, podeCancelarAdministrativamente, rotuloManutencao, textoHistoricoExecucao, textoRegistroAnterior, visitaAtrasada } from '@/lib/manutencoes'
 import { rotuloResultado } from '@/lib/execucao'
 import { assinarFoto } from '@/lib/fotos'
 import { LIMITE_OBSERVACAO_ADMINISTRACAO } from '@/lib/comprovante'
@@ -59,10 +60,11 @@ export default async function ManutencaoPage({
     },
     ocorrenciasParaLiberacao(visita.equipamentos),
   )
-  const leituraLink = situacaoComprovante === 'liberada' ? await lerResumoConfirmacao(visita.id) : null
+  const comprovanteVisivel = situacaoComprovante === 'liberada' || situacaoComprovante === 'invalidada'
+  const leituraLink = comprovanteVisivel ? await lerResumoConfirmacao(visita.id) : null
   const leituraEnvio = situacaoComprovante === 'liberada' ? await lerResumoEnvio(visita.id) : null
-  const leituraAcompanhamento = situacaoComprovante === 'liberada' ? await lerFichaAcompanhamento(visita.id) : null
-  const leituraManual = situacaoComprovante === 'liberada' ? await lerResumoConfirmacaoManual(visita.id) : null
+  const leituraAcompanhamento = comprovanteVisivel ? await lerFichaAcompanhamento(visita.id) : null
+  const leituraManual = comprovanteVisivel ? await lerResumoConfirmacaoManual(visita.id) : null
   const historico = await historicoReagendamentos(visita.id)
   const movimentos = visita.registro_anterior ? { erro: null, linhas: [] } : await historicoExecucao(visita.id)
   const prestadoresTroca = visita.status === 'programada' && !visita.registro_anterior
@@ -121,6 +123,18 @@ export default async function ManutencaoPage({
           <div>
             <dt>Data efetiva</dt>
             <dd>{dataHumana(visita.data_realizada)}</dd>
+          </div>
+        ) : null}
+        {visita.status === 'cancelada' && visita.canceladaEm ? (
+          <div>
+            <dt>Cancelada em</dt>
+            <dd>{dataHoraHumana(visita.canceladaEm)}</dd>
+          </div>
+        ) : null}
+        {visita.status === 'cancelada' && visita.canceladaPorNome ? (
+          <div>
+            <dt>Cancelada por</dt>
+            <dd>{visita.canceladaPorNome}</dd>
           </div>
         ) : null}
         {visita.numero_contrato ? (
@@ -201,13 +215,17 @@ export default async function ManutencaoPage({
         </section>
       )}
 
-      {visita.tipo === 'preventiva' ? (
+      {visita.tipo === 'preventiva' && visita.status !== 'cancelada' ? (
         <p className="nota">
-          Visita preventiva do contrato não pode ser cancelada.
-          {visita.status === 'programada'
-            ? ' Para mudar a data, reagende. A numeração, o saldo e o histórico permanecem.'
-            : ' A numeração e o saldo do contrato permanecem.'}
+          Para mudar a data, reagende. A numeração, o saldo e o histórico permanecem.
         </p>
+      ) : null}
+      {visita.status === 'cancelada' ? (
+        <section className="bloco">
+          <h2>Cancelamento</h2>
+          <p className="nota">Esta manutenção está cancelada. O histórico foi preservado.</p>
+          {visita.justificativaCancelamento ? <p>{visita.justificativaCancelamento}</p> : null}
+        </section>
       ) : null}
 
       {visita.status === 'programada' && !visita.registro_anterior ? (
@@ -343,6 +361,18 @@ export default async function ManutencaoPage({
       {visita.tipo === 'avulsa' && visita.status !== 'programada' && visita.status !== 'em_execucao' ? (
         <p className="nota">Manutenção já encerrada não pode ser excluída nem cancelada. O histórico permanece.</p>
       ) : null}
+      {podeCancelarAdministrativamente(visita.tipo, visita.status, visita.registro_anterior) ? (
+        <CancelarManutencaoAdm
+          id={visita.id}
+          identificacao={identificacaoCancelamento(
+            visita.tipo,
+            visita.numero_visita,
+            visita.quantidade_visitas,
+            visita.condominio_nome,
+            visita.data_programada_atual,
+          )}
+        />
+      ) : null}
 
       <div className="acoes">
         <a className="botao botao-secundario" href="/adm/manutencoes">
@@ -446,11 +476,20 @@ function ComprovanteDaVisita({
   return (
     <section className="bloco">
       <h2>Comprovante</h2>
+      {situacao === 'invalidada' ? (
+        <p className="alerta">
+          Comprovante invalidado. A manutenção foi cancelada. O arquivo original permanece.{' '}
+          <a href={`/adm/manutencoes/${visitaId}/comprovante`}>Abrir comprovante</a>
+        </p>
+      ) : null}
       {situacao === 'liberada' ? (
         <p>
           Comprovante liberado.{' '}
           <a href={`/adm/manutencoes/${visitaId}/comprovante`}>Abrir comprovante</a>
         </p>
+      ) : null}
+      {situacao === 'invalidada' ? (
+        <p className="nota">Novas confirmações pelo síndico estão impedidas. Confirmações anteriores permanecem.</p>
       ) : null}
       {situacao === 'liberada' && link ? (
         <LinkSindico
@@ -467,6 +506,14 @@ function ComprovanteDaVisita({
           recebimentoManual={manual?.estado === 'ok' && manual.resumo.origemVigente === 'manual'}
         />
       ) : null}
+      {situacao === 'invalidada' && link?.estado === 'ok' && link.resumo.confirmadoEm ? (
+        <p>
+          Confirmação anterior pelo link em {dataHoraHumana(link.resumo.confirmadoEm)}. O registro permanece.
+        </p>
+      ) : null}
+      {situacao === 'invalidada' && manual?.estado === 'ok' && manual.resumo.origemVigente === 'manual' ? (
+        <p className="nota">A confirmação manual anterior permanece no histórico.</p>
+      ) : null}
       {situacao === 'liberada' ? (
         <ConfirmacaoManual
           visitaId={visitaId}
@@ -474,7 +521,7 @@ function ComprovanteDaVisita({
           resumo={manual?.estado === 'ok' ? manual.resumo : null}
         />
       ) : null}
-      {ficha?.ativado && !ficha.incluida && ficha.podeIncluir ? (
+      {situacao === 'liberada' && ficha?.ativado && !ficha.incluida && ficha.podeIncluir ? (
         <form action={incluirComprovanteAcompanhamento}>
           <input type="hidden" name="visita_id" value={visitaId} />
           <p className="nota">Este comprovante é anterior ao acompanhamento. Incluí-lo não cria envio nem altera as datas.</p>
@@ -499,7 +546,7 @@ function ComprovanteDaVisita({
       {situacao === 'liberada' && envio?.estado === 'ok' ? (
         <EnvioWhatsapp visitaId={visitaId} resumo={envio.resumo} />
       ) : null}
-      {situacao === 'liberada' && observacao ? (
+      {(situacao === 'liberada' || situacao === 'invalidada') && observacao ? (
         <div>
           <h3>Observação da administração</h3>
           <p>{observacao}</p>

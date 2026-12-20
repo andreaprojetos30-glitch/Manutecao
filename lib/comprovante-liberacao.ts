@@ -32,7 +32,7 @@ export type OcorrenciaDaLiberacao = {
   resolvidaNoLocal: boolean
 }
 
-export type SituacaoLiberacao = 'recusada' | 'liberada' | 'autorizar' | 'liberar'
+export type SituacaoLiberacao = 'recusada' | 'liberada' | 'invalidada' | 'autorizar' | 'liberar'
 
 export type MontagemComprovante = {
   manutencaoId: string
@@ -74,13 +74,17 @@ export function situacaoLiberacaoComprovante(
   visita: { registroAnterior: boolean; status: string; caminho: string | null },
   ocorrencias: OcorrenciaDaLiberacao[],
 ): SituacaoLiberacao {
-  if (visita.registroAnterior || visita.status === 'cancelada') return 'recusada'
-  if (visita.status !== 'realizada' && visita.status !== 'aguardando_administracao') return 'recusada'
+  if (visita.registroAnterior) return 'recusada'
   const esperado = visita.caminho
-  if (esperado && !esperado.includes('://') && !esperado.includes('..')) {
-    const id = esperado.split('/')[0] ?? ''
-    if (caminhoComprovante(id) === esperado) return 'liberada'
-  }
+  const caminhoPrivado = Boolean(
+    esperado
+    && !esperado.includes('://')
+    && !esperado.includes('..')
+    && caminhoComprovante(esperado.split('/')[0] ?? '') === esperado,
+  )
+  if (visita.status === 'cancelada') return caminhoPrivado ? 'invalidada' : 'recusada'
+  if (visita.status !== 'realizada' && visita.status !== 'aguardando_administracao') return 'recusada'
+  if (caminhoPrivado) return 'liberada'
   if (esperado) return 'recusada'
   if (comprovanteExigeAutorizacao(ocorrencias)) return 'autorizar'
   return 'liberar'

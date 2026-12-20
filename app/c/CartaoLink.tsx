@@ -25,6 +25,17 @@ export function CartaoEncerrado() {
   )
 }
 
+export function CartaoInvalidado() {
+  return (
+    <Moldura>
+      <section className="cartao confirmacao">
+        <h1>ELEVA</h1>
+        <p className="aviso">Este comprovante foi invalidado. A manutenção foi cancelada.</p>
+      </section>
+    </Moldura>
+  )
+}
+
 export function CartaoPronto({ token }: { token: string }) {
   return (
     <Moldura>

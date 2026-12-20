@@ -178,11 +178,51 @@ export function validarReagendamento(data: string, atual: string) {
 export function validarCancelamento(tipo: string, status: string) {
   if (tipo === 'preventiva') return 'Visita preventiva do contrato não pode ser cancelada.'
   if (tipo !== 'avulsa') return 'Somente manutenção avulsa pode ser cancelada.'
-  if (status === 'realizada' || status === 'aguardando_administracao' || status === 'cancelada') {
+  if (status === 'cancelada') return 'Esta manutenção já está cancelada.'
+  if (status === 'realizada' || status === 'aguardando_administracao') {
     return 'Visita já encerrada.'
   }
   if (status !== 'programada' && status !== 'em_execucao') return 'Somente manutenção avulsa pode ser cancelada.'
   return null
+}
+
+export const LIMITE_JUSTIFICATIVA_CANCELAMENTO = 400
+
+export function podeCancelarAdministrativamente(tipo: string, status: string, registroAnterior: boolean) {
+  if (registroAnterior) return false
+  if (tipo !== 'preventiva' && tipo !== 'corretiva') return false
+  return status !== 'cancelada'
+}
+
+export function validarCancelamentoAdministrativo(
+  tipo: string,
+  status: string,
+  registroAnterior: boolean,
+  justificativa: string,
+) {
+  if (status === 'cancelada') return 'Esta manutenção já está cancelada.'
+  if (registroAnterior) return 'Registro anterior não pode ser cancelado.'
+  if (tipo === 'avulsa') return 'O cancelamento da manutenção avulsa permanece no fluxo já existente.'
+  if (tipo === 'corretiva_complementar') return 'Retorno complementar não pode ser cancelado.'
+  if (tipo !== 'preventiva' && tipo !== 'corretiva') {
+    return 'Somente manutenção preventiva ou corretiva pode ser cancelada por este fluxo.'
+  }
+  const texto = justificativa.replace(/\s+/g, ' ').trim()
+  if (!texto) return 'Informe a justificativa do cancelamento.'
+  if (texto.length > LIMITE_JUSTIFICATIVA_CANCELAMENTO) {
+    return 'A justificativa do cancelamento precisa caber em 400 caracteres.'
+  }
+  return null
+}
+
+export function identificacaoCancelamento(
+  tipo: string,
+  numero: number | null,
+  total: number | null,
+  condominio: string,
+  data: string,
+) {
+  return `${rotuloManutencao(tipo, numero, total)} · ${condominio} · ${dataHumana(data)}`
 }
 
 export function validarAvulsa(input: { condominioId: string; data: string; prestadorId: string; matrizes: string[] }) {
@@ -232,6 +272,14 @@ export function mensagemManutencao(message: string) {
     'Visita preventiva do contrato não pode ser cancelada',
     'Somente manutenção avulsa pode ser cancelada',
     'Somente o ADM pode cancelar uma visita',
+    'Informe a justificativa do cancelamento',
+    'A justificativa do cancelamento precisa caber em 400 caracteres',
+    'Esta manutenção já está cancelada',
+    'Registro anterior não pode ser cancelado',
+    'Retorno complementar não pode ser cancelado',
+    'O cancelamento da manutenção avulsa permanece no fluxo já existente',
+    'Somente manutenção preventiva ou corretiva pode ser cancelada por este fluxo',
+    'O cancelamento só ocorre pelo botão da ficha',
     'Somente o ADM libera a execução',
     'Somente o ADM retira a liberação',
     'Somente o ADM troca o prestador',
@@ -349,7 +397,7 @@ export function mensagemManutencao(message: string) {
   if (/registrar_tratamento_ocorrencia|programar_retorno_ocorrencia|registrar_comprovante|situacao_liberacao_comprovante/i.test(message)) {
     return 'O tratamento da ocorrência ainda não está disponível. Aplique a atualização do banco.'
   }
-  if (/reagendar_visita|criar_manutencao_(?:avulsa|corretiva)|excluir_manutencao_avulsa|cancelar_manutencao|could not find the function/i.test(message)) {
+  if (/reagendar_visita|criar_manutencao_(?:avulsa|corretiva)|excluir_manutencao_avulsa|cancelar_manutencao(?:_administrativa)?|could not find the function/i.test(message)) {
     return 'A agenda ainda não está disponível. Aplique a atualização do banco.'
   }
   if (/row-level security|permission denied/i.test(message)) return 'Sem permissão para esta alteração.'

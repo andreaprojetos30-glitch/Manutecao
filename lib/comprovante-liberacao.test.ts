@@ -159,6 +159,7 @@ test('decisão libera conclusão normal e espera ressalva na pendência', () => 
   assert.equal(situacaoLiberacaoComprovante({ ...base, status: 'aguardando_administracao' }, [ocorrencia()]), 'autorizar')
   assert.equal(situacaoLiberacaoComprovante({ ...base, status: 'aguardando_administracao' }, [ocorrencia({ resolvidaNoLocal: true })]), 'liberar')
   assert.equal(situacaoLiberacaoComprovante({ ...base, status: 'cancelada' }, []), 'recusada')
+  assert.equal(situacaoLiberacaoComprovante({ ...base, status: 'cancelada', caminho: `${ID}/comprovante.pdf` }, []), 'invalidada')
   assert.equal(situacaoLiberacaoComprovante({ ...base, registroAnterior: true }, []), 'recusada')
   assert.equal(situacaoLiberacaoComprovante({ ...base, caminho: `${ID}/comprovante.pdf` }, [ocorrencia()]), 'liberada')
   assert.equal(situacaoLiberacaoComprovante({ ...base, caminho: 'https://exemplo/publico.pdf' }, []), 'recusada')

@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { CartaoEncerrado, CartaoIndisponivel, CartaoPronto } from '@/app/c/CartaoLink'
+import { CartaoEncerrado, CartaoIndisponivel, CartaoInvalidado, CartaoPronto } from '@/app/c/CartaoLink'
 import { tokenConfirmacaoValido } from '@/lib/confirmacao-sindico'
 import { concessaoDoPedido, lerLinkPublico } from '@/lib/confirmacao-sindico-dados'
 
@@ -19,6 +19,7 @@ export default async function ConfirmacaoProntaPage({
 
   const leitura = await lerLinkPublico(token)
   if (!leitura) return <CartaoIndisponivel />
+  if (leitura.estado === 'invalidada') return <CartaoInvalidado />
   if (leitura.estado === 'aberta') redirect(`/c/${token}`)
 
   const concessao = await concessaoDoPedido()

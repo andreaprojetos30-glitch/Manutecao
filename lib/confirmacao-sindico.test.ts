@@ -159,6 +159,20 @@ test('confirmação duplicada, revogada e sem síndico não gravam de novo', asy
   assert.equal(ja.estado, 'encerrada')
   assert.equal(registros, 0)
 
+  const invalidada = await executarConfirmacao(TOKEN, {
+    async ler() {
+      return { situacao: 'invalidada', manutencao_id: ID_A }
+    },
+    async registrar() {
+      registros += 1
+      return { erro: null }
+    },
+  })
+  assert.equal(invalidada.estado, 'invalidada')
+  assert.equal(registros, 0)
+  assert.equal(leituraDoLink({ situacao: 'invalidada', manutencao_id: ID_A })?.estado, 'invalidada')
+  assert.equal(modoPdfPublico(leituraDoLink({ situacao: 'invalidada', manutencao_id: ID_A }), null), null)
+
   const revogado = await executarConfirmacao(TOKEN, {
     async ler() {
       return null

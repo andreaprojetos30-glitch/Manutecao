@@ -114,11 +114,17 @@ export function paginaDoLink(bruto: unknown): PaginaConfirmacao | null {
 export type LeituraLink =
   | { estado: 'aberta'; pagina: PaginaConfirmacao }
   | { estado: 'encerrada'; manutencaoId: string }
+  | { estado: 'invalidada'; manutencaoId: string }
 
 export function leituraDoLink(bruto: unknown): LeituraLink | null {
   const linha = objeto(bruto)
   if (!linha || typeof linha !== 'object') return null
   const dados = linha as Record<string, unknown>
+  if (dados.situacao === 'invalidada') {
+    const manutencaoId = texto(dados.manutencao_id)
+    if (!idValido(manutencaoId)) return null
+    return { estado: 'invalidada', manutencaoId }
+  }
   if (dados.situacao === 'encerrada') {
     const manutencaoId = texto(dados.manutencao_id)
     if (!idValido(manutencaoId)) return null
@@ -204,6 +210,7 @@ export async function executarConfirmacao(
   if (!tokenConfirmacaoValido(token)) return { estado: 'indisponivel' as const }
   const antes = leituraDoLink(await cliente.ler(token))
   if (!antes) return { estado: 'indisponivel' as const }
+  if (antes.estado === 'invalidada') return { estado: 'invalidada' as const, manutencaoId: antes.manutencaoId }
   if (antes.estado === 'encerrada') return { estado: 'encerrada' as const, manutencaoId: antes.manutencaoId }
   const registro = await cliente.registrar(token)
   if (registro.erro) {
