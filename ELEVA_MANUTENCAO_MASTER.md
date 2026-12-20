@@ -1475,7 +1475,59 @@ aplicar em produção, nesta ordem, as três migrations da ocorrência
 avulsa; publicar o HEAD aprovado da branch `ocorrencia-avulsa` pela
 `production`; e manter o retorno no commit `7c8cf4e`. A `main` não
 recebe este código enquanto a publicação automática dela estiver
-ativa.
+ativa. O retorno seguro está na seção 42.
+
+## 42. Homologação da busca de contratos e da nova ocorrência
+
+Em 20 de dezembro de 2026, a homologação pediu dois ajustes na branch
+`ocorrencia-avulsa`. A `main` e a `production` não foram alteradas. Não
+houve push, deploy, alteração da Vercel nem migration ou escrita no
+banco publicado.
+
+A consulta de produção foi só de leitura. Havia 9 condomínios e 8
+contratos. Todos os contratos tinham número. Não havia número
+repetido. Nenhum condomínio tinha mais de um contrato. Os números
+iam de `2026-001` a `2026-008`, todos ativos. A lista da seta na tela
+de contratos mostrava só o nome do condomínio porque lia o cadastro
+de condomínios, e não os contratos. Isso não era duplicidade nem
+falta de numeração no banco.
+
+Na tela de contratos, a seta passou a listar o número seguido do nome
+do condomínio, no mesmo padrão da lista: `2026-001 Nome`. A busca
+encontra o número, o nome e a identificação completa. As demais telas
+continuam buscando condomínio por nome, cidade e bairro.
+
+O cadastro da ocorrência avulsa permanece na ficha do condomínio:
+Condomínios, selecionar o condomínio, Ocorrências, Nova ocorrência.
+Não é preciso abrir a ficha do contrato. O botão **Nova ocorrência**
+fica no início da seção, no mesmo verde dos demais cadastros. O
+endereço de homologação abre o formulário vazio e não grava registro
+enquanto o ADM não salvar.
+
+Fotos de iPhone: o envio aceita JPG, PNG, WEBP, HEIC e HEIF, até 8 MB.
+No iPhone com formato Mais compatível, a foto costuma chegar em JPG.
+Com Alta eficiência, pode chegar HEIC. A prévia de HEIC pode falhar
+no computador. O comunicado da ocorrência avulsa só inclui JPG e PNG.
+HEIC e WEBP são recusados na geração, com a mensagem para enviar a
+foto em JPG ou PNG. A homologação no celular deve preferir JPG.
+
+O backup continua obrigatório antes de publicar. Restaurar esse
+backup por cima da produção apaga visitas, ocorrências, fotos e
+confirmações gravadas depois da cópia. Se o problema for só o
+aplicativo, o retorno é republicar o commit anterior e manter o
+banco. As migrations da ocorrência avulsa só criam estrutura nova.
+Se já houver operação depois do backup, o banco atual permanece.
+A restauração só cabe com autorização da ELEVA e somente se nenhum
+registro operacional tiver sido criado depois da cópia.
+
+Em 20 de dezembro de 2026, `npm test` aprovou 132 testes, sem falhas.
+`npm run test:db` concluiu com `banco ok`. No laboratório isolado
+`http://127.0.0.1:3010`, a seta de contratos mostrou `2026-001 Manoá
+Residencie` e `LAB-PUB-130 Condomínio Publicação Laboratório`. A
+busca por `2026-001` e por `Publicação` encontrou cada contrato. A
+tela de condomínios manteve a lista por nome. O formulário vazio
+abriu pelo botão e pelo endereço direto, e foi fechado sem salvar.
+A ocorrência já existente no laboratório permaneceu.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,
