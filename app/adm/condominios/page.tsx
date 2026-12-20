@@ -1,8 +1,8 @@
 import { Avisos } from '@/app/adm/componentes/Avisos'
-import { Busca } from '@/app/adm/componentes/Busca'
+import { BuscaCondominio } from '@/app/adm/componentes/BuscaCondominio'
 import { Lista } from '@/app/adm/componentes/Lista'
 import { Painel } from '@/app/adm/componentes/Painel'
-import { listarCondominios } from '@/lib/consultas-cadastro'
+import { listarCondominios, nomesCondominiosAdm } from '@/lib/consultas-cadastro'
 
 export const metadata = { title: 'Condomínios · ELEVA Manutenção' }
 
@@ -12,7 +12,10 @@ export default async function CondominiosPage({
   searchParams: Promise<{ q?: string; situacao?: string; erro?: string; salvo?: string }>
 }) {
   const params = await searchParams
-  const lista = await listarCondominios(params.q, params.situacao)
+  const [lista, condominios] = await Promise.all([
+    listarCondominios(params.q, params.situacao),
+    nomesCondominiosAdm(),
+  ])
 
   return (
     <Painel atual="condominios">
@@ -28,7 +31,36 @@ export default async function CondominiosPage({
           {lista.erro}
         </p>
       ) : null}
-      <Busca acao="/adm/condominios" q={lista.termo} situacao={lista.situacao} placeholder="Nome, cidade ou bairro" />
+      <form className="busca" action="/adm/condominios" method="get">
+        <div className="grade">
+          <div className="largo">
+            <BuscaCondominio
+              rotulo="Buscar"
+              nome="q"
+              modo="texto"
+              textoLivre
+              opcoes={condominios}
+              valorInicial={lista.termo}
+              placeholder="Nome, cidade ou bairro"
+              hrefLimpar="/adm/condominios"
+            />
+          </div>
+          <label>
+            Situação
+            <select name="situacao" defaultValue={lista.situacao}>
+              <option value="ativos">Ativos</option>
+              <option value="inativos">Inativos</option>
+              <option value="todos">Todos</option>
+            </select>
+          </label>
+        </div>
+        <div className="acoes">
+          <button type="submit">Buscar</button>
+          <a className="botao botao-secundario" href="/adm/condominios">
+            Limpar
+          </a>
+        </div>
+      </form>
       {lista.limite ? <p className="limite">Há mais resultados. Refine a busca.</p> : null}
       <Lista
         vazio="Nenhum condomínio encontrado."

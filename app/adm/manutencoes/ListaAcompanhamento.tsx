@@ -1,3 +1,5 @@
+import { BuscaCondominio } from '@/app/adm/componentes/BuscaCondominio'
+import type { OpcaoCondominio } from '@/lib/busca-condominio'
 import { dataHumana } from '@/lib/cadastros'
 import {
   mensagemListaAcompanhamento,
@@ -16,6 +18,7 @@ export function ListaAcompanhamento({
   caminho = '/adm/manutencoes',
   hrefLinha,
   hrefContato,
+  condominios = [],
 }: {
   modo: NonNullable<ReturnType<typeof situacaoAcompanhamento>>
   busca: string
@@ -23,6 +26,7 @@ export function ListaAcompanhamento({
   caminho?: string
   hrefLinha?: (manutencaoId: string) => string
   hrefContato?: (condominioId: string) => string
+  condominios?: OpcaoCondominio[]
 }) {
   const vazia = mensagemListaAcompanhamento(modo, busca, linhas.length)
   return (
@@ -30,10 +34,18 @@ export function ListaAcompanhamento({
       <form className="busca" action={caminho} method="get">
         <input type="hidden" name="acompanhamento" value={modo} />
         <div className="grade">
-          <label className="largo">
-            Buscar condomínio
-            <input name="q" defaultValue={busca} placeholder="Condomínio" />
-          </label>
+          <div className="largo">
+            <BuscaCondominio
+              rotulo="Buscar condomínio"
+              nome="q"
+              modo="texto"
+              textoLivre
+              opcoes={condominios}
+              valorInicial={busca}
+              placeholder="Condomínio"
+              hrefLimpar={`${caminho}?acompanhamento=${modo}`}
+            />
+          </div>
         </div>
         <div className="acoes">
           <button type="submit">Buscar</button>

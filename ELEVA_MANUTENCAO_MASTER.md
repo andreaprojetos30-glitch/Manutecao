@@ -1257,7 +1257,16 @@ A troca pede a senha atual, a nova senha e a confirmação. A senha atual
 Nenhuma senha entra em tabela própria, registro ou histórico. As
 permissões e o login existentes permanecem. Não houve migration.
 
-## 33. Início oficial da operação
+## 33. Busca de condomínios na área administrativa
+
+Em 20 de dezembro de 2026, os campos de busca e de seleção de condomínio
+da área administrativa passaram a ter seta para abrir a lista, sem
+exigir digitação. A lista abre em ordem alfabética. A pesquisa por
+digitação permanece. A seleção pode ser limpa para voltar à
+visualização de todos. Os filtros de situação, status, prestador e
+período permanecem. Não houve migration.
+
+## 34. Início oficial da operação
 
 Em 2 de dezembro de 2026, a ELEVA concluiu as validações finais e as
 aprovou. O MVP da ELEVA Manutenção v1.28 está concluído e liberado para
@@ -1282,10 +1291,10 @@ na branch correcao-atalho-130, aprovada visualmente no computador em 12 de
 dezembro de 2026, sem publicação. A validação em celulares reais Android e
 iPhone permanece pendente. O cancelamento administrativo de preventiva e
 corretiva está na branch `cancelamento-adm-130`, sem publicação. A
-alteração de senha do ADM também está nessa branch, sem publicação. As
-duas evoluções acima permanecem pendentes. Fora delas, da versão 1.30,
-deste cancelamento e das melhorias administrativas autorizadas, nenhuma
-outra evolução está autorizada.
+alteração de senha do ADM e a busca de condomínios também estão nessa
+branch, sem publicação. As duas evoluções acima permanecem pendentes.
+Fora delas, da versão 1.30, deste cancelamento e das melhorias
+administrativas autorizadas, nenhuma outra evolução está autorizada.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,

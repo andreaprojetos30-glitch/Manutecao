@@ -1,3 +1,5 @@
+import { BuscaCondominio } from '@/app/adm/componentes/BuscaCondominio'
+import type { OpcaoCondominio } from '@/lib/busca-condominio'
 import type { AreaManutencoes, FiltroPrestador, FiltroStatusVisita } from '@/lib/manutencoes'
 
 type Prestador = { id: string; nome: string }
@@ -10,6 +12,7 @@ export function BuscaManutencao({
   inicio,
   fim,
   prestadores,
+  condominios,
 }: {
   area: AreaManutencoes
   q: string
@@ -18,15 +21,24 @@ export function BuscaManutencao({
   inicio: string
   fim: string
   prestadores: Prestador[]
+  condominios: OpcaoCondominio[]
 }) {
   return (
     <form className="busca" action="/adm/manutencoes" method="get">
       <input type="hidden" name="area" value={area} />
       <div className="grade">
-        <label className="largo">
-          Buscar
-          <input name="q" defaultValue={q} placeholder="Condomínio" />
-        </label>
+        <div className="largo">
+          <BuscaCondominio
+            rotulo="Buscar"
+            nome="q"
+            modo="texto"
+            textoLivre
+            opcoes={condominios}
+            valorInicial={q}
+            placeholder="Condomínio"
+            hrefLimpar={`/adm/manutencoes?area=${area}`}
+          />
+        </div>
         <label>
           Status
           <select name="status" defaultValue={status}>

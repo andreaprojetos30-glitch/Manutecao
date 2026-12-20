@@ -1,21 +1,33 @@
+import { BuscaCondominio } from '@/app/adm/componentes/BuscaCondominio'
+import type { OpcaoCondominio } from '@/lib/busca-condominio'
 import type { SituacaoContrato } from '@/lib/contratos'
 
 export function BuscaContrato({
   acao,
   q,
   situacao,
+  condominios,
 }: {
   acao: string
   q: string
   situacao: SituacaoContrato
+  condominios: OpcaoCondominio[]
 }) {
   return (
     <form className="busca" action={acao} method="get">
       <div className="grade">
-        <label className="largo">
-          Buscar
-          <input name="q" defaultValue={q} placeholder="Número ou condomínio" />
-        </label>
+        <div className="largo">
+          <BuscaCondominio
+            rotulo="Buscar"
+            nome="q"
+            modo="texto"
+            textoLivre
+            opcoes={condominios}
+            valorInicial={q}
+            placeholder="Número ou condomínio"
+            hrefLimpar={acao}
+          />
+        </div>
         <label>
           Situação
           <select name="situacao" defaultValue={situacao}>

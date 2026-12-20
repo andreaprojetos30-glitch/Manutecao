@@ -4,6 +4,7 @@ import { BuscaManutencao } from '@/app/adm/manutencoes/BuscaManutencao'
 import { ListaAcompanhamento } from '@/app/adm/manutencoes/ListaAcompanhamento'
 import { PainelAcompanhamento } from '@/app/adm/manutencoes/PainelAcompanhamento'
 import { dataHumana, hojeIso, termoBusca } from '@/lib/cadastros'
+import { nomesCondominiosAdm } from '@/lib/consultas-cadastro'
 import { opcoesPrestador } from '@/lib/consultas-contrato'
 import { listarManutencoes, type VisitaLista } from '@/lib/consultas-manutencao'
 import { lerFatosAcompanhamento } from '@/lib/acompanhamento-comprovante-dados'
@@ -38,6 +39,7 @@ export default async function ManutencoesPage({
       })
     : null
   const mostrandoAcompanhamento = Boolean(modo && acompanhamentoAtivo && listaAcompanhamento)
+  const condominios = await nomesCondominiosAdm()
   const [lista, prestadores] = mostrandoAcompanhamento
     ? [null, []] as const
     : await Promise.all([
@@ -67,7 +69,7 @@ export default async function ManutencoesPage({
         />
       )}
       {mostrandoAcompanhamento && listaAcompanhamento && modo ? (
-        <ListaAcompanhamento modo={modo} busca={listaAcompanhamento.busca} linhas={listaAcompanhamento.linhas} />
+        <ListaAcompanhamento modo={modo} busca={listaAcompanhamento.busca} linhas={listaAcompanhamento.linhas} condominios={condominios} />
       ) : (
         <>
           {lista?.erro ? (
@@ -87,6 +89,7 @@ export default async function ManutencoesPage({
             inicio={lista?.inicio ?? ''}
             fim={lista?.fim ?? ''}
             prestadores={prestadores.map((item) => ({ id: item.id, nome: item.nome }))}
+            condominios={condominios}
           />
           <p className="contador" role="status">
             {textoManutencoes(lista?.linhas.length ?? 0)}

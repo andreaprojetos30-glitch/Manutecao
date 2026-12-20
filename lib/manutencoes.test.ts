@@ -168,7 +168,7 @@ test('avulsa exige condomínio, data, prestador e equipamentos da lista', () => 
   const inicio = fs.readFileSync('app/adm/page.tsx', 'utf8')
   assert.equal(tela.includes('Nova manutenção'), true)
   assert.equal(tela.includes('Atrasada'), true)
-  assert.ok(avulsa.indexOf('name="tipo"') < avulsa.indexOf('name="condominio_id"'))
+  assert.ok(avulsa.indexOf('name="tipo"') < avulsa.indexOf('condominio_id'))
   assert.ok(avulsa.includes('<option value="avulsa">Manutenção avulsa</option>'))
   assert.ok(avulsa.includes('<option value="corretiva">Manutenção corretiva</option>'))
   assert.equal(avulsa.includes('Visita '), false)

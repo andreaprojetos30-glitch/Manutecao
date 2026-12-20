@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import { BotaoSubmit } from '@/app/adm/componentes/BotaoSubmit'
+import { BuscaCondominio } from '@/app/adm/componentes/BuscaCondominio'
 import type { EstadoForm } from '@/app/adm/manutencoes/acoes'
 
 type Opcao = { id: string; nome: string }
@@ -76,21 +77,20 @@ export function FormNovaManutencao({
       </div>
       <fieldset disabled={!tipo} className="nova-manutencao-dados">
         <div className="grade">
-          <label>
-            Condomínio
-            <select name="condominio_id" required value={condominio} onChange={(evento) => {
-              setCondominio(evento.target.value)
+          <BuscaCondominio
+            rotulo="Condomínio"
+            nome="condominio_id"
+            modo="id"
+            obrigatorio
+            opcoes={condominios}
+            valorInicial={condominio}
+            placeholder="Selecione ou busque"
+            aoMudar={(valor) => {
+              setCondominio(valor)
               setContrato('')
               limparEquipamentos()
-            }}>
-              <option value="">Selecione</option>
-              {condominios.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.nome}
-                </option>
-              ))}
-            </select>
-          </label>
+            }}
+          />
           {corretiva ? (
             <label>
               Contrato ativo

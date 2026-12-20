@@ -3,6 +3,7 @@ import { Lista } from '@/app/adm/componentes/Lista'
 import { Painel } from '@/app/adm/componentes/Painel'
 import { BuscaContrato } from '@/app/adm/contratos/BuscaContrato'
 import { dataHumana } from '@/lib/cadastros'
+import { nomesCondominiosAdm } from '@/lib/consultas-cadastro'
 import { listarContratos } from '@/lib/consultas-contrato'
 import { rotuloContrato, rotuloStatusContrato, textoContratos, textoVisitas } from '@/lib/contratos'
 
@@ -14,7 +15,10 @@ export default async function ContratosPage({
   searchParams: Promise<{ q?: string; situacao?: string; erro?: string; salvo?: string }>
 }) {
   const params = await searchParams
-  const lista = await listarContratos(params.q, params.situacao)
+  const [lista, condominios] = await Promise.all([
+    listarContratos(params.q, params.situacao),
+    nomesCondominiosAdm(),
+  ])
 
   return (
     <Painel atual="contratos">
@@ -31,7 +35,7 @@ export default async function ContratosPage({
           {lista.erro}
         </p>
       ) : null}
-      <BuscaContrato acao="/adm/contratos" q={lista.termo} situacao={lista.situacao} />
+      <BuscaContrato acao="/adm/contratos" q={lista.termo} situacao={lista.situacao} condominios={condominios} />
       <p className="contador" role="status">
         {textoContratos(lista.linhas.length)}
       </p>

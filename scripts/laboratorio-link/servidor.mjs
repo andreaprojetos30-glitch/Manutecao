@@ -122,6 +122,7 @@ const SELECT_SINDICO = 'id,nome,whatsapp,email,data_inicio,data_fim,ativo'
 const SELECT_DESTINATARIO = 'id,papel,complemento,nome,whatsapp,email,data_inicio,data_fim,ativo'
 const SELECT_CONTRATO = 'id,numero_contrato,quantidade_visitas,data_inicio_manutencao,status'
 const SELECT_LISTA_CONDOMINIO = 'id,nome,bairro,cidade,estado,ativo'
+const SELECT_OPCOES_CONDOMINIO = 'id,nome,ativo'
 const SELECT_LISTA_SINDICO = 'id,nome,whatsapp,data_inicio,data_fim,ativo,condominio_id,condominios(nome)'
 const SELECT_LISTA_CONTRATO = 'id,numero_contrato,quantidade_visitas,data_inicio_manutencao,status,created_at,condominios(nome)'
 const TERMO_LISTA_CONDOMINIO = /^\(nome\.ilike\."%([^"%]*)%",cidade\.ilike\."%\1%",bairro\.ilike\."%\1%"\)$/
@@ -276,6 +277,25 @@ select coalesce((
 
 function sqlListaCadastro(tabela, params) {
   const chaves = [...params.keys()]
+  if (tabela === 'condominios' && params.get('select') === SELECT_OPCOES_CONDOMINIO) {
+    if (params.get('order') !== 'nome.asc' || params.get('limit') !== '300') return null
+    if (chaves.some((chave) => !['select', 'order', 'limit'].includes(chave))) return null
+    return `${GUARDA}
+select coalesce((
+  select json_agg(item.linha order by item.nome asc)
+  from (
+    select c.nome, json_build_object(
+      'id', c.id,
+      'nome', c.nome,
+      'ativo', c.ativo
+    ) as linha
+    from public.condominios c
+    order by c.nome asc
+    limit 300
+  ) item
+)::text, '[]');
+`
+  }
   if (tabela === 'condominios') {
     if (params.get('select') !== SELECT_LISTA_CONDOMINIO || params.get('order') !== 'nome.asc' || params.get('limit') !== '200') return null
     if (chaves.some((chave) => !['select', 'order', 'limit', 'ativo', 'or'].includes(chave))) return null
@@ -747,6 +767,8 @@ const servidor = createServer(async (pedido, resposta) => {
   let caminho
   try {
     caminho = new URL(pedido.url ?? '/', `http://${HOST}:${PORTA}`)
+    const select = caminho.searchParams.get('select')
+    if (select) caminho.searchParams.set('select', select.replace(/\s+/g, ''))
   } catch {
     enviar(resposta, 400, 'pedido recusado', 'text/plain; charset=utf-8')
     return

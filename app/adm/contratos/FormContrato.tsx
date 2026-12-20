@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useActionState } from 'react'
 import { BotaoSubmit } from '@/app/adm/componentes/BotaoSubmit'
+import { BuscaCondominio } from '@/app/adm/componentes/BuscaCondominio'
 import { dataHumana } from '@/lib/cadastros'
 import { fimContratoCalculado, textoPlanejamento } from '@/lib/contratos'
 import type { EstadoForm } from '@/app/adm/contratos/acoes'
@@ -51,19 +52,19 @@ export function FormContrato({
         </p>
       ) : null}
       <div className="grade">
-        <label className="largo">
-          Condomínio
+        <div className="largo">
           {inicial.bloqueado ? <input type="hidden" name="condominio_id" value={inicial.condominioId} /> : null}
-          <select name="condominio_id" defaultValue={inicial.condominioId} required disabled={inicial.bloqueado}>
-            <option value="">Selecione</option>
-            {condominios.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.nome}
-                {item.ativo === false ? ' (inativo)' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+          <BuscaCondominio
+            rotulo="Condomínio"
+            nome="condominio_id"
+            modo="id"
+            obrigatorio
+            desabilitado={inicial.bloqueado}
+            opcoes={condominios}
+            valorInicial={inicial.condominioId}
+            placeholder="Selecione ou busque"
+          />
+        </div>
         <label>
           Início do contrato
           <input name="data_inicio_contrato" type="date" defaultValue={inicial.dataInicioContrato} required />

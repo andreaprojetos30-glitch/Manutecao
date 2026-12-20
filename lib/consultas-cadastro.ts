@@ -109,6 +109,16 @@ export async function listarCondominios(q: string | undefined, situacaoValor: st
   return { erro: null, linhas, termo, situacao, limite: linhas.length === 200 }
 }
 
+export async function nomesCondominiosAdm() {
+  const lista = await listarCondominios(undefined, 'todos')
+  return lista.linhas.map((item) => ({
+    id: item.id,
+    nome: item.nome,
+    detalhe: `${item.bairro} · ${item.cidade}`,
+    ativo: item.ativo,
+  }))
+}
+
 export async function lerCondominio(id: string) {
   if (!idValido(id)) return null
   const supabase = await clienteAdm()
