@@ -1412,7 +1412,70 @@ na branch `cancelamento-adm-130`, sem push e sem alteração da Vercel.
 A ocorrência avulsa permanece na `main`. As duas evoluções acima
 permanecem pendentes. Fora delas, da versão 1.30, deste cancelamento
 e das melhorias administrativas autorizadas, nenhuma outra evolução
-está autorizada.
+está autorizada. A conclusão da ocorrência avulsa na linha operacional
+está na seção 41.
+
+## 41. Conclusão da ocorrência avulsa
+
+Em 20 de dezembro de 2026, a ocorrência avulsa foi concluída na branch
+`ocorrencia-avulsa`, criada a partir da `production` no commit
+`7c8cf4e`. Essa base já contém as cinco melhorias publicadas: a
+orientação do atalho, o cancelamento administrativo, a alteração de
+senha do ADM, a busca de condomínios e o destaque dos títulos. A
+`main` e a `production` não foram alteradas. Não houve push, deploy,
+alteração da Vercel nem migration no banco publicado.
+
+O fluxo completo ficou no código desta branch. O cadastro é exclusivo
+do ADM, na ficha do condomínio, e exige contrato ativo, data e
+observações obrigatórias de até 1.800 caracteres. As fotos são
+opcionais, no máximo 6, e ficam no bucket privado `fotos`, na pasta
+`avulsas/` da própria ocorrência. O PDF oficial usa a identidade da
+ELEVA, o condomínio, o contrato, a data, o responsável e o texto
+inteiro. As fotos entram nas páginas seguintes. O comunicado aceita
+JPG e PNG. HEIC e WEBP são recusados na geração, com mensagem clara.
+
+O link individual do síndico abre em `/o/`, sem login, separado do
+comprovante `/c/`. A confirmação de recebimento é obrigatória e
+encerra o link. O envio pelo WhatsApp segue a experiência do
+comprovante: abrir a mensagem não registra o envio; o ADM confirma
+depois. O histórico permanece na ficha do condomínio, com o
+responsável. Antes do envio, o ADM pode ajustar o texto e gerar o PDF
+de novo. Depois do envio, a correção gera um documento novo e
+preserva o original, as fotos, os envios e a confirmação. A exclusão
+continua proibida. A ocorrência avulsa é informativa: não altera
+contagem de manutenções, equipamentos, orçamento nem ocorrências da
+visita.
+
+A migration `20261220210000_ocorrencia_avulsa_documento` libera o
+reaproveitamento da foto na correção e acrescenta a leitura pública,
+o resumo do link, o resumo do envio e a leitura do bloco cifrado. As
+migrations `20261212180000_ocorrencia_avulsa` e
+`20261212200000_ocorrencia_avulsa_chave` continuam necessárias e
+ainda não estão no banco publicado.
+
+Em 20 de dezembro de 2026, `npm test` aprovou 131 testes, sem falhas.
+`npm run test:db` concluiu com `banco ok`. A suíte SQL aplicou as
+migrations da ocorrência depois do cancelamento administrativo, no
+PGlite, e desfez os dados no final. No laboratório isolado
+`http://127.0.0.1:3010`, com banco `127.0.0.1:5432/eleva_manutencao_teste`
+e mock `127.0.0.1:54321`, o ADM Laboratório cadastrou a ocorrência do
+Condomínio Publicação Laboratório, enviou duas fotos JPG, gerou o
+PDF, emitiu o link, conferiu a mensagem de laboratório sem abrir o
+WhatsApp, registrou o envio e o síndico confirmou o recebimento. A
+correção gerou o segundo documento e o PDF original permaneceu com o
+texto anterior. A ficha passou a mostrar Aguardando envio. O
+condomínio sem contrato ativo mostrou o aviso aprovado. As rotas do
+ADM redirecionaram o anônimo. A agenda continuou com 15 manutenções,
+7 na programação e 8 nas finalizadas. As ocorrências de visita
+permaneceram 2.
+
+A publicação ainda depende de homologação e de autorização. O plano
+é: homologar neste laboratório; gravar o backup do banco publicado;
+aplicar em produção, nesta ordem, as três migrations da ocorrência
+avulsa; publicar o HEAD aprovado da branch `ocorrencia-avulsa` pela
+`production`; e manter o retorno no commit `7c8cf4e`. A `main` não
+recebe este código enquanto a publicação automática dela estiver
+ativa.
 
 Todo o projeto — telas, PDF e peças geradas — segue a identidade visual
 da ELEVA (seção 5): verde `#1e3a2b`, dourado `#b08d57`, fundo `#f3f0ea`,
