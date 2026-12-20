@@ -1,4 +1,6 @@
+import { SecaoOcorrenciaAvulsa } from '@/app/adm/condominios/FormOcorrenciaAvulsa'
 import { dataHumana } from '@/lib/cadastros'
+import type { ContratoDaOcorrencia } from '@/lib/ocorrencia-avulsa'
 import {
   anoBiblioteca,
   categoriaBiblioteca,
@@ -21,11 +23,20 @@ export function AcessosCondominio({
   biblioteca,
   anoPedido,
   categoriaPedida,
+  ocorrenciaAvulsa,
 }: {
   condominioId: string
   biblioteca: { estado: 'ok'; biblioteca: BibliotecaCondominio } | { estado: 'indisponivel' }
   anoPedido?: string
   categoriaPedida?: string
+  ocorrenciaAvulsa: {
+    condominioNome: string
+    responsavelNome: string
+    dataInicial: string
+    contratos: ContratoDaOcorrencia[]
+    erroContratos: string | null
+    salva: boolean
+  }
 }) {
   const ano = anoBiblioteca(anoPedido)
   const categoria = categoriaBiblioteca(categoriaPedida)
@@ -69,7 +80,15 @@ export function AcessosCondominio({
 
       <section className="bloco" id="ocorrencias">
         <h2>Ocorrências</h2>
-        <PreparacaoOcorrencias />
+        <SecaoOcorrenciaAvulsa
+          condominioId={condominioId}
+          condominioNome={ocorrenciaAvulsa.condominioNome}
+          responsavelNome={ocorrenciaAvulsa.responsavelNome}
+          dataInicial={ocorrenciaAvulsa.dataInicial}
+          contratos={ocorrenciaAvulsa.contratos}
+          erroContratos={ocorrenciaAvulsa.erroContratos}
+          salva={ocorrenciaAvulsa.salva}
+        />
       </section>
     </>
   )
