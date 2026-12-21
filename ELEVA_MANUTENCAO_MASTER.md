@@ -3,7 +3,7 @@
 ## Documento Mestre — MVP concluído
 
 **Versão:** 1.30
-**Status:** Publicada em 12 de dezembro de 2026, aguardando validação prática com prestador já cadastrado. Sem migração de banco. A versão 1.29 permanece disponível para retorno no commit 71885b1. Operação oficial desde 2 de dezembro de 2026.
+**Status:** Publicada em 20 de dezembro de 2026, no commit `c22aa24` da branch `production`. A ocorrência avulsa está no ar. A `main` permanece em `8c9d210`. A Vercel acompanha somente `production`. Nenhuma publicação segue sem o build completo de produção aprovado. Operação oficial desde 2 de dezembro de 2026.
 **Empresa:** ELEVA
 
 ## 1. Instrução principal
@@ -23,6 +23,11 @@ verdade das regras de negócio do ELEVA Manutenção.
 - Nunca exibir IDs técnicos ao usuário.
 - Nenhuma navegação pode criar registros vazios; registros só existem
   após salvamento válido ou automação intencional.
+- Nenhuma publicação pode ser realizada sem a aprovação prévia do build
+  completo de produção. O comando é `npm run build`. Se o build falhar,
+  o envio à branch `production` e o deploy na Vercel ficam interrompidos.
+  Não desligar a verificação de tipos e não usar `any` nem `ts-ignore`
+  para contornar o erro.
 
 ## 2. Visão do produto
 
@@ -1569,3 +1574,54 @@ ficaram em `tmp/ocorrencia-avulsa-original.pdf`,
 `tmp/ocorrencia-avulsa-1800.pdf`.
 
 A publicação continua dependendo de homologação e de autorização.
+
+## 44. Publicação da ocorrência avulsa e regra do build
+
+Em 20 de dezembro de 2026, o deploy da Vercel do commit `c3596a1` falhou
+na compilação:
+
+```text
+./app/adm/condominios/PainelOcorrenciaAvulsa.tsx:203:31
+Type error: Argument of type 'string | undefined' is not assignable to parameter of type 'SetStateAction<string | null>'.
+```
+
+O site permaneceu na versão anterior durante essa falha. A migration da
+ocorrência avulsa já estava aplicada e não foi repetida. O backup não
+foi repetido. O banco não foi restaurado. A `main` não foi alterada.
+
+A correção tornou explícitos os retornos do link e do envio. O sucesso
+traz a URL, o erro traz texto, o laboratório traz a mensagem e a abertura
+traz o destino do WhatsApp. O painel só apresenta o erro quando ele é
+texto. A pasta local `tmp`, já ignorada pelo Git, saiu da compilação, no
+mesmo critério já usado para `scripts`.
+
+Na mesma data, `npm test` aprovou 135 testes, sem falhas. `npm run test:db`
+concluiu com `banco ok`. `npm run build` concluiu com sucesso antes do
+novo envio.
+
+O commit da correção é `c22aa241d9b7889e63c75d63c0d019f966229cef`. A
+branch `production` recebeu esse commit por fast-forward, sem force push.
+A Vercel concluiu o deploy `HtjrV484GFphTztF8Jydx7LVgbQf`. O endereço
+`https://eleva-manutencao.vercel.app` passou a servir esse commit. A
+`main` permanece em `8c9d210`.
+
+As validações sem escrita confirmaram:
+
+- o login publicado abre;
+- `/adm`, `/adm/condominios`, `/adm/contratos` e `/adm/manutencoes` sem
+  sessão redirecionam ao login;
+- `/prestador` sem sessão vai para `/prestador/sem-sessao`;
+- `/o` e `/c` sem token válido informam que o link não está disponível;
+- o CSS publicado contém a ocorrência avulsa;
+- as contagens operacionais permaneceram em 9 condomínios, 8 contratos,
+  152 manutenções, 1.250 itens, 1 ocorrência de visita, 6 usuários,
+  4 prestadores, 17 registros de auditoria e 0 ocorrências avulsas;
+- a última migration continua `20261220210000`.
+
+A abertura autenticada da busca, da ficha, do botão Nova ocorrência e do
+formulário não foi concluída nesta publicação: o navegador de validação
+não tinha sessão de ADM. Nenhum registro operacional foi criado ou
+alterado. Nenhuma mensagem foi enviada.
+
+Regra permanente: nenhuma publicação pode ser realizada sem a aprovação
+prévia do build completo de produção.

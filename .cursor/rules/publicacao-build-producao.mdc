@@ -1,0 +1,15 @@
+---
+description: Exige o build completo de produção antes de qualquer publicação
+alwaysApply: true
+---
+
+# Publicação somente com build aprovado
+
+Nenhuma publicação do ELEVA Manutenção pode ser realizada sem a aprovação prévia do build completo de produção.
+
+- Executar `npm run build` na versão exata que será enviada.
+- O build precisa terminar com sucesso antes de qualquer push da branch `production` ou deploy na Vercel.
+- Se o build falhar, interromper a publicação e corrigir o erro de compilação.
+- Não desligar a verificação de tipos. Não usar `any`, `ts-ignore` nem `ignoreBuildErrors` para fazer o build passar.
+- Não alterar a `main` para publicar. A publicação segue pela branch `production`.
+- Não repetir backup ou migration já concluídos, não restaurar o banco e não alterar registros operacionais como parte da publicação.
