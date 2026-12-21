@@ -259,7 +259,9 @@ export async function lerResumoLinkAvulsa(ocorrenciaId: string) {
   }
 }
 
-export async function emitirLinkOcorrenciaAvulsa(ocorrenciaId: string) {
+export async function emitirLinkOcorrenciaAvulsa(
+  ocorrenciaId: string,
+): Promise<{ url: string } | { erro: string }> {
   const chave = chaveTokenLink(process.env.TOKEN_LINK_CHAVE)
   if (!chave) return { erro: 'O link ainda não está disponível neste ambiente.' }
   const token = novoTokenConfirmacao()
@@ -279,7 +281,10 @@ export async function emitirLinkOcorrenciaAvulsa(ocorrenciaId: string) {
   return { url }
 }
 
-export async function prepararEnvioOcorrenciaAvulsa(ocorrenciaId: string, hostPedido: string) {
+export async function prepararEnvioOcorrenciaAvulsa(
+  ocorrenciaId: string,
+  hostPedido: string,
+): Promise<{ modo: 'abrir'; destino: string } | { modo: 'laboratorio'; mensagem: string } | { erro: string }> {
   const origem = avaliarOrigemPublica(process.env.APP_PUBLIC_ORIGIN, hostPedido)
   if (!origem) return { erro: 'O endereço público do sistema ainda não está autorizado.' }
   const chave = chaveTokenLink(process.env.TOKEN_LINK_CHAVE)
@@ -298,10 +303,10 @@ export async function prepararEnvioOcorrenciaAvulsa(ocorrenciaId: string, hostPe
   const lembrete = Boolean(resumo?.historico.some((linha) => linha.classe === 'envio' && !linha.correcaoEm))
   const mensagem = url ? mensagemWhatsappOcorrenciaAvulsa(texto(lido?.condominio), url, lembrete) : null
   if (!mensagem || !url?.startsWith(`${origem.origem}/o/`)) return { erro: 'Não foi possível preparar a mensagem.' }
-  if (!origem.abrirWhatsapp) return { modo: 'laboratorio' as const, mensagem }
+  if (!origem.abrirWhatsapp) return { modo: 'laboratorio', mensagem }
   const destino = destinoWhatsapp(texto(lido?.whatsapp), mensagem)
   if (!destino) return { erro: 'O WhatsApp de quem recebe os comprovantes não pôde ser usado.' }
-  return { modo: 'abrir' as const, destino }
+  return { modo: 'abrir', destino }
 }
 
 export async function lerLinkPublicoAvulsa(token: string) {

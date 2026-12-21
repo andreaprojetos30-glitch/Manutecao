@@ -146,7 +146,11 @@ export function PainelOcorrenciaAvulsa({
                         setUrl(resultado.url)
                         return
                       }
-                      setErro(resultado.erro)
+                      if ('erro' in resultado) {
+                        setErro(resultado.erro)
+                        return
+                      }
+                      setErro('Não foi possível gerar o link.')
                     })
                   }
                 >
@@ -209,7 +213,7 @@ export function PainelOcorrenciaAvulsa({
                       setAguardando(true)
                       return
                     }
-                    if (resultado.destino.startsWith('https://wa.me/')) {
+                    if (resultado.modo === 'abrir' && resultado.destino.startsWith('https://wa.me/')) {
                       window.open(resultado.destino, '_blank', 'noopener,noreferrer')
                       setMensagem(null)
                       setAguardando(true)

@@ -87,19 +87,24 @@ export async function gerarComunicadoOcorrenciaAvulsa(formData: FormData) {
   redirect(`${caminho}?salvo=comunicado-avulsa`)
 }
 
-export async function emitirLinkAvulsa(ocorrenciaId: string, condominioId: string) {
+export async function emitirLinkAvulsa(
+  ocorrenciaId: string,
+  condominioId: string,
+): Promise<{ url: string } | { erro: string }> {
   if (!idValido(ocorrenciaId) || !idValido(condominioId)) return { erro: 'Não foi possível gerar o link.' }
   const resultado = await emitirLinkOcorrenciaAvulsa(ocorrenciaId)
-  if ('erro' in resultado) return { erro: mensagemOcorrenciaAvulsa(resultado.erro ?? '') }
+  if ('erro' in resultado) return { erro: mensagemOcorrenciaAvulsa(resultado.erro) }
   revalidatePath(caminhoFicha(condominioId, ocorrenciaId))
   return resultado
 }
 
-export async function prepararEnvioAvulsa(ocorrenciaId: string) {
+export async function prepararEnvioAvulsa(
+  ocorrenciaId: string,
+): Promise<{ modo: 'abrir'; destino: string } | { modo: 'laboratorio'; mensagem: string } | { erro: string }> {
   if (!idValido(ocorrenciaId)) return { erro: 'Sem permissão para esta alteração.' }
   const origem = await origemDaRequisicao()
   const resultado = await prepararEnvioOcorrenciaAvulsa(ocorrenciaId, origem.host)
-  if ('erro' in resultado) return { erro: mensagemOcorrenciaAvulsa(resultado.erro ?? '') }
+  if ('erro' in resultado) return { erro: mensagemOcorrenciaAvulsa(resultado.erro) }
   return resultado
 }
 
