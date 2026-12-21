@@ -3,9 +3,12 @@ import fs from 'node:fs'
 import test from 'node:test'
 import { textoSalvo } from './cadastros'
 import {
+  ACCEPT_FOTO_OCORRENCIA_AVULSA,
+  bytesFotoOcorrenciaAvulsaCompativel,
   caminhoFotoOcorrenciaAvulsa,
   caminhoFotoOcorrenciaAvulsaPermitido,
   caminhoPdfOcorrenciaAvulsa,
+  ERRO_FORMATO_FOTO_OCORRENCIA_AVULSA,
   linkOcorrenciaAvulsa,
   mensagemWhatsappOcorrenciaAvulsa,
   contratoDoRascunho,
@@ -14,10 +17,14 @@ import {
   LIMITE_OBSERVACAO_OCORRENCIA_AVULSA,
   mensagemOcorrenciaAvulsa,
   serializarRascunhoOcorrenciaAvulsa,
+  TEXTO_FORMATOS_FOTO_OCORRENCIA_AVULSA,
   textoContadorObservacao,
+  tipoConteudoFotoOcorrenciaAvulsa,
   validarCadastroOcorrenciaAvulsa,
+  validarFotoOcorrenciaAvulsa,
   validarObservacaoAvulsa,
 } from './ocorrencia-avulsa'
+import { validarFoto } from './execucao'
 
 const condominio = '00000000-0000-4000-8000-000000000010'
 const contrato = '00000000-0000-4000-8000-000000000020'
@@ -85,6 +92,23 @@ test('a foto da ocorrência avulsa fica na pasta própria e o rascunho sobrevive
   assert.equal(caminhoFotoOcorrenciaAvulsaPermitido(condominio, caminho ?? ''), true)
   assert.equal(caminhoFotoOcorrenciaAvulsaPermitido(condominio, `fotos/${foto}.jpg`), false)
   assert.equal(caminhoFotoOcorrenciaAvulsa(condominio, foto, 'arquivo.svg'), null)
+  assert.equal(caminhoFotoOcorrenciaAvulsa(condominio, foto, 'foto.heic'), null)
+  assert.equal(caminhoFotoOcorrenciaAvulsa(condominio, foto, 'foto.webp'), null)
+  assert.equal(caminhoFotoOcorrenciaAvulsaPermitido(condominio, `avulsas/${condominio}/${foto}.heic`), false)
+  assert.equal(caminhoFotoOcorrenciaAvulsaPermitido(condominio, `avulsas/${condominio}/${foto}.webp`), false)
+  assert.equal(validarFotoOcorrenciaAvulsa({ size: 10, type: 'image/jpeg', name: 'foto.jpg' }), null)
+  assert.equal(validarFotoOcorrenciaAvulsa({ size: 10, type: 'image/jpeg', name: 'foto.jpeg' }), null)
+  assert.equal(validarFotoOcorrenciaAvulsa({ size: 10, type: 'image/png', name: 'foto.png' }), null)
+  assert.equal(validarFotoOcorrenciaAvulsa({ size: 10, type: 'image/heic', name: 'foto.heic' }), ERRO_FORMATO_FOTO_OCORRENCIA_AVULSA)
+  assert.equal(validarFotoOcorrenciaAvulsa({ size: 10, type: 'image/webp', name: 'foto.webp' }), ERRO_FORMATO_FOTO_OCORRENCIA_AVULSA)
+  assert.equal(validarFotoOcorrenciaAvulsa({ size: 10, type: 'image/jpeg', name: 'foto.heic' }), ERRO_FORMATO_FOTO_OCORRENCIA_AVULSA)
+  assert.equal(tipoConteudoFotoOcorrenciaAvulsa('foto.jpg', 'image/jpeg'), 'image/jpeg')
+  assert.equal(tipoConteudoFotoOcorrenciaAvulsa('foto.png', ''), 'image/png')
+  assert.equal(tipoConteudoFotoOcorrenciaAvulsa('foto.heic', 'image/heic'), '')
+  assert.equal(bytesFotoOcorrenciaAvulsaCompativel(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0])), true)
+  assert.equal(bytesFotoOcorrenciaAvulsaCompativel(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), true)
+  assert.equal(bytesFotoOcorrenciaAvulsaCompativel(Uint8Array.from([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70])), false)
+  assert.equal(validarFoto({ size: 10, type: '', name: 'foto.heic' }, false), null)
   const ocorrencia = '00000000-0000-4000-8000-0000000000ab'
   const caminhoInterrompido = caminhoFotoOcorrenciaAvulsa(ocorrencia, foto, 'piscina.jpg')
   const bruto = serializarRascunhoOcorrenciaAvulsa({
@@ -124,6 +148,7 @@ test('a foto da ocorrência avulsa fica na pasta própria e o rascunho sobrevive
 test('o cadastro entra só na seção de ocorrências da ficha', () => {
   const acessos = fs.readFileSync('app/adm/condominios/AcessosCondominio.tsx', 'utf8')
   const formulario = fs.readFileSync('app/adm/condominios/FormOcorrenciaAvulsa.tsx', 'utf8')
+  const tradicional = fs.readFileSync('app/prestador/FormOcorrencia.tsx', 'utf8')
   const painel = fs.readFileSync('app/adm/componentes/Painel.tsx', 'utf8')
   const ficha = fs.readFileSync('app/adm/condominios/[id]/page.tsx', 'utf8')
   const acoes = fs.readFileSync('app/adm/condominios/acoes-ocorrencia-avulsa.ts', 'utf8')
@@ -141,6 +166,22 @@ test('o cadastro entra só na seção de ocorrências da ficha', () => {
   assert.equal(formulario.includes('textoContadorObservacao'), true)
   assert.equal(formulario.includes('bloqueio'), true)
   assert.equal(formulario.includes('Já enviada nesta tentativa'), true)
+  assert.equal(formulario.includes('TEXTO_FORMATOS_FOTO_OCORRENCIA_AVULSA'), true)
+  assert.equal(TEXTO_FORMATOS_FOTO_OCORRENCIA_AVULSA, 'Formatos aceitos: JPG, JPEG e PNG.')
+  assert.equal(formulario.includes('ACCEPT_FOTO_OCORRENCIA_AVULSA'), true)
+  assert.equal(formulario.includes('accept="image/*"'), false)
+  assert.equal(formulario.includes('validarFotoOcorrenciaAvulsa'), true)
+  assert.equal(formulario.includes('bytesFotoOcorrenciaAvulsaCompativel'), true)
+  assert.ok(formulario.indexOf('formatos-foto-avulsa') < formulario.indexOf('type="file"'))
+  assert.equal(ACCEPT_FOTO_OCORRENCIA_AVULSA.includes('.jpg'), true)
+  assert.equal(ACCEPT_FOTO_OCORRENCIA_AVULSA.includes('.jpeg'), true)
+  assert.equal(ACCEPT_FOTO_OCORRENCIA_AVULSA.includes('.png'), true)
+  assert.equal(ACCEPT_FOTO_OCORRENCIA_AVULSA.includes('heic'), false)
+  assert.equal(ACCEPT_FOTO_OCORRENCIA_AVULSA.includes('webp'), false)
+  assert.equal(tradicional.includes('accept="image/*"'), true)
+  assert.equal(tradicional.includes('validarFoto('), true)
+  assert.equal(acoes.includes('validarFotoOcorrenciaAvulsa'), true)
+  assert.equal(acoes.includes('bytesFotoOcorrenciaAvulsaCompativel'), true)
   assert.equal(formulario.includes('equipamento'), false)
   assert.equal(formulario.includes('orçamento'), false)
   assert.equal(painel.includes('Nova ocorrência avulsa'), false)

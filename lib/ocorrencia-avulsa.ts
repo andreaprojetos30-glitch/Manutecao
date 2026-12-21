@@ -1,9 +1,14 @@
 import { idValido } from '@/lib/cadastros'
+import { TAMANHO_MAXIMO_FOTO } from '@/lib/execucao'
 
 export const LIMITE_OBSERVACAO_OCORRENCIA_AVULSA = 1800
 export const LIMITE_FOTOS_OCORRENCIA_AVULSA = 6
+export const ACCEPT_FOTO_OCORRENCIA_AVULSA = '.jpg,.jpeg,.png,image/jpeg,image/png'
+export const TEXTO_FORMATOS_FOTO_OCORRENCIA_AVULSA = 'Formatos aceitos: JPG, JPEG e PNG.'
+export const ERRO_FORMATO_FOTO_OCORRENCIA_AVULSA = 'A foto precisa ser JPG, JPEG ou PNG.'
 
-const EXTENSOES = ['jpg', 'png', 'webp', 'heic', 'heif'] as const
+const EXTENSOES = ['jpg', 'png'] as const
+const TIPOS_FOTO = ['image/jpeg', 'image/jpg', 'image/png'] as const
 
 export type ContratoDaOcorrencia = { id: string; rotulo: string }
 
@@ -92,6 +97,38 @@ export function validarCadastroOcorrenciaAvulsa(entrada: {
   }
 }
 
+export function validarFotoOcorrenciaAvulsa(arquivo: { size: number; type: string; name: string } | null) {
+  if (!arquivo || arquivo.size <= 0) return null
+  if (arquivo.size > TAMANHO_MAXIMO_FOTO) return 'A foto passou do tamanho permitido.'
+  const tipo = arquivo.type.toLowerCase().split(';')[0].trim()
+  const nome = arquivo.name.toLowerCase().trim()
+  const extensao = nome.includes('.') ? (nome.split('.').pop() ?? '') : ''
+  const extensaoOk = extensao === 'jpg' || extensao === 'jpeg' || extensao === 'png'
+  const tipoOk = !tipo || TIPOS_FOTO.includes(tipo as (typeof TIPOS_FOTO)[number])
+  if (!extensaoOk || !tipoOk) return ERRO_FORMATO_FOTO_OCORRENCIA_AVULSA
+  return null
+}
+
+export function tipoConteudoFotoOcorrenciaAvulsa(nome: string, tipo: string) {
+  if (validarFotoOcorrenciaAvulsa({ size: 1, type: tipo, name: nome })) return ''
+  const informado = tipo.toLowerCase().split(';')[0].trim()
+  if (informado === 'image/png') return 'image/png'
+  if (informado === 'image/jpeg' || informado === 'image/jpg') return 'image/jpeg'
+  const extensao = nome.toLowerCase().split('.').pop() ?? ''
+  if (extensao === 'png') return 'image/png'
+  if (extensao === 'jpg' || extensao === 'jpeg') return 'image/jpeg'
+  return ''
+}
+
+export function bytesFotoOcorrenciaAvulsaCompativel(bytes: Uint8Array) {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return true
+  return bytes.length >= 8
+    && bytes[0] === 0x89
+    && bytes[1] === 0x50
+    && bytes[2] === 0x4e
+    && bytes[3] === 0x47
+}
+
 export function caminhoFotoOcorrenciaAvulsa(ocorrenciaId: string, fotoId: string, nome: string) {
   const ocorrencia = ocorrenciaId.trim().toLowerCase()
   const foto = fotoId.trim().toLowerCase()
@@ -107,7 +144,7 @@ export function caminhoFotoOcorrenciaAvulsaPermitido(ocorrenciaId: string, camin
   if (!idValido(ocorrencia) || !caminho || caminho !== caminho.trim()) return false
   if (caminho.includes('..') || caminho.includes('\\') || caminho.includes('://')) return false
   return new RegExp(
-    `^avulsas/${ocorrencia}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp|heic|heif)$`,
+    `^avulsas/${ocorrencia}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png)$`,
   ).test(caminho)
 }
 
@@ -226,6 +263,7 @@ export function mensagemOcorrenciaAvulsa(message: string) {
     'O comunicado já foi enviado',
     'A foto precisa ficar na pasta da ocorrência avulsa',
     'A ocorrência avulsa aceita até 6 fotos',
+    'A foto precisa ser JPG, JPEG ou PNG',
     'Não foi possível salvar',
     'O comunicado ainda não tem PDF',
     'Gere o comunicado de novo antes de enviar',

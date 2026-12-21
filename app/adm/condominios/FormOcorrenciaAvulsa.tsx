@@ -8,18 +8,23 @@ import {
   prepararOcorrenciaAvulsa,
   type EstadoOcorrenciaAvulsa,
 } from '@/app/adm/condominios/acoes-ocorrencia-avulsa'
-import { validarFoto } from '@/lib/execucao'
-import { enviarFotoDireta, ERRO_FOTO_NAO_ENVIADA, tipoConteudoFoto } from '@/lib/fotos'
+import { enviarFotoDireta, ERRO_FOTO_NAO_ENVIADA } from '@/lib/fotos'
 import {
+  ACCEPT_FOTO_OCORRENCIA_AVULSA,
+  bytesFotoOcorrenciaAvulsaCompativel,
   caminhoFotoOcorrenciaAvulsaPermitido,
   contratoDoRascunho,
+  ERRO_FORMATO_FOTO_OCORRENCIA_AVULSA,
   escolhaContratoAvulso,
   lerRascunhoOcorrenciaAvulsa,
   LIMITE_FOTOS_OCORRENCIA_AVULSA,
   LIMITE_OBSERVACAO_OCORRENCIA_AVULSA,
   serializarRascunhoOcorrenciaAvulsa,
+  TEXTO_FORMATOS_FOTO_OCORRENCIA_AVULSA,
   textoContadorObservacao,
+  tipoConteudoFotoOcorrenciaAvulsa,
   validarCadastroOcorrenciaAvulsa,
+  validarFotoOcorrenciaAvulsa,
   type ContratoDaOcorrencia,
   type FotoGuardadaOcorrenciaAvulsa,
 } from '@/lib/ocorrencia-avulsa'
@@ -199,7 +204,7 @@ function FormOcorrenciaAvulsa({
   const fotosVisiveis = enviadas.filter((foto) => !fotos.some((item) => item.id === foto.id))
   const quantidadeFotos = new Set([...enviadas.map((foto) => foto.id), ...fotos.map((foto) => foto.id)]).size
 
-  function incluirFotos(lista: FileList | null) {
+  async function incluirFotos(lista: FileList | null) {
     if (!lista) return
     const proximas = [...fotos]
     const ids = new Set([...enviadas.map((foto) => foto.id), ...proximas.map((foto) => foto.id)])
@@ -209,9 +214,14 @@ function FormOcorrenciaAvulsa({
         aviso = 'A ocorrência avulsa aceita até 6 fotos.'
         break
       }
-      const falha = validarFoto({ size: arquivo.size, type: arquivo.type, name: arquivo.name }, false)
+      const falha = validarFotoOcorrenciaAvulsa({ size: arquivo.size, type: arquivo.type, name: arquivo.name })
       if (falha) {
         aviso = falha
+        continue
+      }
+      const cabecalho = new Uint8Array(await arquivo.slice(0, 8).arrayBuffer())
+      if (!bytesFotoOcorrenciaAvulsaCompativel(cabecalho)) {
+        aviso = ERRO_FORMATO_FOTO_OCORRENCIA_AVULSA
         continue
       }
       const id = crypto.randomUUID()
@@ -285,7 +295,7 @@ function FormOcorrenciaAvulsa({
       guardarEnvio(confirmadas)
       for (const foto of fotos) {
         if (idsConfirmados.has(foto.id)) continue
-        const tipo = tipoConteudoFoto(foto.arquivo.name, foto.arquivo.type)
+        const tipo = tipoConteudoFotoOcorrenciaAvulsa(foto.arquivo.name, foto.arquivo.type)
         const autorizacao = await autorizarFotoOcorrenciaAvulsa({
           ocorrenciaId: criado.id,
           condominioId: cadastro.condominioId,
@@ -395,18 +405,21 @@ function FormOcorrenciaAvulsa({
         ) : null}
       </div>
       <div className="fotos-avulsas">
+        <p className="nota" id="formatos-foto-avulsa">
+          {TEXTO_FORMATOS_FOTO_OCORRENCIA_AVULSA} Opcional, até 6. Dá para ver e remover antes de salvar.
+        </p>
         <label>
           Fotos
           <input
             ref={arquivoRef}
             type="file"
-            accept="image/*"
+            accept={ACCEPT_FOTO_OCORRENCIA_AVULSA}
             multiple
             disabled={quantidadeFotos >= LIMITE_FOTOS_OCORRENCIA_AVULSA}
-            onChange={(evento) => incluirFotos(evento.target.files)}
+            aria-describedby="formatos-foto-avulsa"
+            onChange={(evento) => { void incluirFotos(evento.target.files) }}
           />
         </label>
-        <p className="nota">Opcional, até 6. Dá para ver e remover antes de salvar.</p>
         {fotosVisiveis.length > 0 || fotos.length > 0 ? (
           <ul className="fotos-escolhidas">
             {fotosVisiveis.map((foto) => (

@@ -4,14 +4,16 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { clienteAdm } from '@/lib/adm'
 import { idValido } from '@/lib/cadastros'
-import { validarFoto } from '@/lib/execucao'
 import { avaliarInfoFoto, BUCKET_FOTOS, ERRO_FOTO_NAO_ENVIADA, infoFotoDe } from '@/lib/fotos'
 import {
+  bytesFotoOcorrenciaAvulsaCompativel,
   caminhoFotoOcorrenciaAvulsa,
   caminhoFotoOcorrenciaAvulsaPermitido,
   chaveOcorrenciaAvulsaValida,
+  ERRO_FORMATO_FOTO_OCORRENCIA_AVULSA,
   mensagemOcorrenciaAvulsa,
   validarCadastroOcorrenciaAvulsa,
+  validarFotoOcorrenciaAvulsa,
   type ContratoDaOcorrencia,
 } from '@/lib/ocorrencia-avulsa'
 
@@ -93,7 +95,7 @@ export async function autorizarFotoOcorrenciaAvulsa(entrada: {
     return { erro: ERRO_FOTO_NAO_ENVIADA, envio: null, caminho: '' }
   }
   if (tamanho <= 0) return { erro: ERRO_FOTO_NAO_ENVIADA, envio: null, caminho: '' }
-  const erroFoto = validarFoto({ size: tamanho, type: tipo, name: nome }, false)
+  const erroFoto = validarFotoOcorrenciaAvulsa({ size: tamanho, type: tipo, name: nome })
   if (erroFoto) return { erro: erroFoto, envio: null, caminho: '' }
   const caminho = caminhoFotoOcorrenciaAvulsa(ocorrenciaId, fotoId, nome)
   if (!caminho || !caminhoFotoOcorrenciaAvulsaPermitido(ocorrenciaId, caminho)) {
@@ -149,6 +151,13 @@ export async function concluirOcorrenciaAvulsa(
     if (!confirmada.ok) {
       if (confirmada.apagar) await supabase.storage.from(BUCKET_FOTOS).remove([caminho])
       return { erro: confirmada.erro }
+    }
+    const { data: arquivo, error: leituraFoto } = await supabase.storage.from(BUCKET_FOTOS).download(caminho)
+    if (leituraFoto || !arquivo) return { erro: ERRO_FOTO_NAO_ENVIADA }
+    const bytes = new Uint8Array(await arquivo.arrayBuffer())
+    if (!bytesFotoOcorrenciaAvulsaCompativel(bytes)) {
+      await supabase.storage.from(BUCKET_FOTOS).remove([caminho])
+      return { erro: ERRO_FORMATO_FOTO_OCORRENCIA_AVULSA }
     }
   }
 

@@ -3,7 +3,7 @@ import path from 'node:path'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const TOKEN = /^[A-Za-z0-9_-]{43}$/
-const FOTO = /^avulsas\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|heic|heif)$/
+const FOTO = /^avulsas\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png)$/
 const PDF = /^avulsas\/[0-9a-f-]{36}\/(comunicado|correcao-[2-9]\d*)\.pdf$/
 const HASH = /^sha256\$[A-Za-z0-9_-]{43}$/
 const CIFRADO = /^v1\.[A-Za-z0-9_-]{60,200}$/

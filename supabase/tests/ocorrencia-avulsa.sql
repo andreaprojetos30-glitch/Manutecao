@@ -127,6 +127,20 @@ begin
     ),
     'A foto precisa ficar na pasta da ocorrência avulsa'
   );
+  perform public._teste_recusa(
+    format(
+      'select public.editar_ocorrencia_avulsa(%L,%L,%L,%L)',
+      nova, '2026-12-12', 'Foto HEIC.', array['avulsas/' || nova || '/33333333-3333-4333-8333-333333333333.heic']
+    ),
+    'A foto precisa ficar na pasta da ocorrência avulsa'
+  );
+  perform public._teste_recusa(
+    format(
+      'select public.editar_ocorrencia_avulsa(%L,%L,%L,%L)',
+      nova, '2026-12-12', 'Foto WEBP.', array['avulsas/' || nova || '/44444444-4444-4444-8444-444444444444.webp']
+    ),
+    'A foto precisa ficar na pasta da ocorrência avulsa'
+  );
 
   muitas := array[]::text[];
   for indice in 1..7 loop
