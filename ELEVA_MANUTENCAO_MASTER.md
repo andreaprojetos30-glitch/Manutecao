@@ -3,7 +3,7 @@
 ## Documento Mestre — MVP concluído
 
 **Versão:** 1.30
-**Status:** Publicada em 20 de dezembro de 2026, no commit `c22aa24` da branch `production`. A ocorrência avulsa está no ar. A `main` permanece em `8c9d210`. A Vercel acompanha somente `production`. Nenhuma publicação segue sem o build completo de produção aprovado. Operação oficial desde 2 de dezembro de 2026. Em 25 de dezembro de 2026, o contrato 2026-005 — Marinas Praia Flat foi regularizado em produção, conforme a seção 45. O acesso ELEVA Ocorrência está na branch `eleva-ocorrencia`, em laboratório, conforme a seção 46.
+**Status:** Publicada em 25 de dezembro de 2026, no commit `8b6a90d` da branch `production`. O ELEVA Ocorrência está no ar em `https://eleva-manutencao.vercel.app/ocorrencia`. A ocorrência avulsa administrativa permanece. A `main` permanece em `8c9d210`. A Vercel acompanha somente `production`. Nenhuma publicação segue sem o build completo de produção aprovado. Operação oficial desde 2 de dezembro de 2026. O contrato 2026-005 — Marinas Praia Flat foi regularizado conforme a seção 45.
 **Empresa:** ELEVA
 
 ## 1. Instrução principal
@@ -1714,17 +1714,55 @@ Ele é independente dos atalhos do ADM e do prestador. Não há manifesto
 nem instalação automática.
 
 A configuração de domínio próprio permanece para depois do acesso à
-HostGator. A publicação em produção depende da validação no
-laboratório.
+HostGator.
 
-No laboratório em `http://127.0.0.1:3010`, o endereço `/ocorrencia`
-pediu login e devolveu a administradora a essa tela. A busca mostrou
-somente o nome do condomínio. Com um contrato ativo, o número apareceu
-sozinho. Sem contrato ativo, o aviso existente permaneceu e o botão
-ficou bloqueado. A ocorrência com fotos foi gravada, apareceu na ficha
-do ADM como aguardando comunicado, e o comunicado não foi gerado. A
-foto HEIC de laboratório foi convertida para JPG neste acesso. A suíte
-completa aprovou 138 testes, o banco de testes respondeu ok e o build
-completo de produção incluiu `/ocorrencia`. A validação em iPhone e
-Android reais permanece com a ELEVA. Não houve commit, push nem
-publicação.
+No laboratório, o endereço `/ocorrencia` pediu login e devolveu a
+administradora a essa tela. A busca mostrou somente o nome do
+condomínio. Com um contrato ativo, o número apareceu sozinho. Sem
+contrato ativo, o aviso existente permaneceu e o botão ficou bloqueado.
+A ocorrência com fotos foi gravada, apareceu na ficha do ADM como
+aguardando comunicado, e o comunicado não foi gerado. A foto HEIC de
+laboratório foi convertida para JPG neste acesso. O identificador da
+tela continua usando `crypto.randomUUID` quando o navegador oferece e,
+no acesso HTTP da rede local, gera um UUID versão 4 com
+`crypto.getRandomValues`. A Andrea validou o fluxo no laboratório em
+25 de dezembro de 2026.
+
+## 47. Publicação do ELEVA Ocorrência
+
+Em 25 de dezembro de 2026, a ELEVA autorizou a publicação depois da
+validação no laboratório. Não houve migration. A última migration
+continua `20261220210000`. O acesso reutiliza o cadastro, o
+armazenamento e as regras da ocorrência avulsa já publicados.
+
+A suíte completa aprovou 139 testes, sem falhas. `npm run test:db`
+concluiu com `banco ok`. O build completo de produção incluiu
+`/ocorrencia` antes do envio.
+
+O commit publicado é `8b6a90d70de195057934603199409677276330dd`. A
+branch `production` recebeu esse commit por fast-forward, sem force
+push. A `main` permanece em `8c9d210`. A Vercel concluiu o deploy
+`HPz9x2ViKSrKFrp2KvPjmvKEGcHp`. O endereço oficial é
+`https://eleva-manutencao.vercel.app/ocorrencia`.
+
+As validações sem escrita confirmaram:
+
+- `/ocorrencia` sem sessão vai para `/login?proximo=/ocorrencia`;
+- o login desse retorno apresenta ELEVA Ocorrência;
+- `/adm` sem sessão vai para `/login`;
+- `/prestador` sem sessão vai para `/prestador/sem-sessao`;
+- `/c` e `/o` sem token válido informam que o link não está disponível;
+- a última migration continua `20261220210000`;
+- permanecem 0 ocorrências avulsas;
+- o contrato 2026-005 — Marinas Praia Flat permanece com 36 visitas,
+  20 anteriores e início em 15/04/2025;
+- o contrato 2026-006 — Águas de Camaçari permanece com 36 visitas,
+  20 anteriores, início em 15/04/2025 e `updated_at` de 08/12/2026;
+- os totais lidos foram 9 condomínios, 8 contratos, 149 manutenções,
+  1.223 itens, 7 ocorrências de visita, 7 usuários, 5 prestadores e
+  25 registros de auditoria.
+
+Nenhum registro operacional foi criado ou alterado nesta publicação.
+Nenhuma ocorrência fictícia foi cadastrada. O domínio próprio não foi
+configurado. A validação autenticada no endereço oficial permanece com
+a Andrea.
