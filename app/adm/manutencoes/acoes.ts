@@ -7,7 +7,7 @@ import { idValido } from '@/lib/cadastros'
 import { emitirLinkDoAdm, origemDaRequisicao, revogarLinkDoAdm } from '@/lib/confirmacao-sindico-dados'
 import { emitirLinkCifrado } from '@/lib/whatsapp-comprovante-dados'
 import { normalizarObservacaoAdministracao } from '@/lib/comprovante'
-import { adaptarBucket, integrarComprovante, type LeitorComprovante } from '@/lib/comprovante-liberacao'
+import { adaptarBucket, integrarComprovante, integrarVersaoComprovante, type LeitorComprovante } from '@/lib/comprovante-liberacao'
 import { mensagemManutencao, validarAvulsa, validarCancelamento, validarCancelamentoAdministrativo, validarReagendamento, validarTrocaPrestador } from '@/lib/manutencoes'
 import { validarDependeOrcamento, validarRetorno, validarTratamento } from '@/lib/ocorrencias'
 
@@ -176,6 +176,32 @@ export async function autorizarLiberacaoComprovante(formData: FormData) {
 
 export async function armazenarLiberacaoComprovante(formData: FormData) {
   await concluirLiberacao(formData, false)
+}
+
+
+async function gravarVersaoComprovante(formData: FormData, classe: 'atualizacao' | 'correcao') {
+  const visitaId = texto(formData, 'visita_id').trim()
+  const caminho = idValido(visitaId) ? `/adm/manutencoes/${visitaId}` : '/adm/manutencoes'
+  if (!idValido(visitaId)) redirect(`${caminho}?erro=${encodeURIComponent('Visita não encontrada.')}`)
+  const supabase = await clienteAdm()
+  const versao = await integrarVersaoComprovante(
+    supabase as unknown as LeitorComprovante,
+    adaptarBucket(supabase),
+    visitaId,
+    texto(formData, 'observacao_administracao'),
+    classe,
+  )
+  atualizar(visitaId)
+  if (versao.erro) redirect(`${caminho}?erro=${encodeURIComponent(mensagemManutencao(versao.erro))}`)
+  redirect(`${caminho}?salvo=${classe === 'correcao' ? 'correcao-comprovante' : 'atualizacao-comprovante'}`)
+}
+
+export async function atualizarComprovanteVisita(formData: FormData) {
+  await gravarVersaoComprovante(formData, 'atualizacao')
+}
+
+export async function corrigirComprovanteVisita(formData: FormData) {
+  await gravarVersaoComprovante(formData, 'correcao')
 }
 
 export async function programarRetornoOcorrencia(formData: FormData) {

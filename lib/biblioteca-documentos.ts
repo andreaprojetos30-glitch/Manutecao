@@ -68,12 +68,21 @@ export function anoEfetivo(data: string | null | undefined) {
 
 export function hrefDocumento(documento: DocumentoBiblioteca) {
   const id = documento.manutencaoId.toLowerCase()
-  if (documento.classe === 'comprovante') return `/adm/manutencoes/${id}/comprovante`
+  if (documento.classe === 'comprovante') {
+    const ordem = documento.caminho === `${id}/comprovante.pdf`
+      ? 1
+      : Number(documento.caminho.match(/comprovante-(\d+)\.pdf$/)?.[1] ?? '')
+    if (Number.isInteger(ordem) && ordem > 1) return `/adm/manutencoes/${id}/comprovante?ordem=${ordem}`
+    return `/adm/manutencoes/${id}/comprovante`
+  }
   return `/adm/manutencoes/${id}/confirmacao?codigo=${documento.codigo}`
 }
 
 export function rotuloDocumento(documento: DocumentoBiblioteca) {
-  if (documento.classe === 'comprovante') return 'Comprovante de execução'
+  if (documento.classe === 'comprovante') {
+    const ordem = documento.caminho.match(/comprovante-(\d+)\.pdf$/)?.[1]
+    return ordem ? `Comprovante de execução · versão ${ordem}` : 'Comprovante de execução'
+  }
   if (documento.classe === 'declaracao') return `Declaração de correção ${documento.codigo}`
   return `Confirmação de recebimento ${documento.codigo}`
 }
@@ -176,7 +185,10 @@ function documentoAceito(documento: DocumentoBiblioteca) {
     return false
   }
   if (documento.classe === 'comprovante') {
-    return documento.codigo === null && documento.caminho === `${id}/comprovante.pdf`
+    return documento.codigo === null && (
+      documento.caminho === `${id}/comprovante.pdf`
+      || new RegExp(`^${id}/comprovante-([2-9]|[1-9][0-9]+)\\.pdf$`).test(documento.caminho)
+    )
   }
   if (!documento.codigo || !CODIGO.test(documento.codigo)) return false
   if (documento.classe === 'declaracao' && !documento.codigo.endsWith('-D')) return false

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { idValido } from '@/lib/cadastros'
-import { caminhoComprovante, pdfGerado } from '@/lib/comprovante-armazenamento'
+import { caminhoComprovante, caminhoComprovanteValido, pdfGerado } from '@/lib/comprovante-armazenamento'
 import { IDENTIFICACAO_ELEVA, tituloComprovante } from '@/lib/comprovante'
 import { dataValida } from '@/lib/contratos'
 
@@ -95,7 +95,7 @@ export function paginaDoLink(bruto: unknown): PaginaConfirmacao | null {
   const dataEfetiva = texto(dados.data_efetiva).slice(0, 10)
   if (!dataValida(dataEfetiva)) return null
   const caminhoPdf = texto(dados.caminho_pdf)
-  if (caminhoPdf !== caminhoComprovante(manutencaoId)) return null
+  if (!caminhoComprovanteValido(manutencaoId, caminhoPdf)) return null
   const confirmadoEm = texto(dados.confirmado_em) || null
   const sindicoNome = texto(dados.sindico_nome) || null
   if (confirmadoEm && !sindicoNome) return null
@@ -113,8 +113,8 @@ export function paginaDoLink(bruto: unknown): PaginaConfirmacao | null {
 
 export type LeituraLink =
   | { estado: 'aberta'; pagina: PaginaConfirmacao }
-  | { estado: 'encerrada'; manutencaoId: string }
-  | { estado: 'invalidada'; manutencaoId: string }
+  | { estado: 'encerrada'; manutencaoId: string; caminhoPdf: string | null }
+  | { estado: 'invalidada'; manutencaoId: string; caminhoPdf: string | null }
 
 export function leituraDoLink(bruto: unknown): LeituraLink | null {
   const linha = objeto(bruto)
@@ -123,16 +123,26 @@ export function leituraDoLink(bruto: unknown): LeituraLink | null {
   if (dados.situacao === 'invalidada') {
     const manutencaoId = texto(dados.manutencao_id)
     if (!idValido(manutencaoId)) return null
-    return { estado: 'invalidada', manutencaoId }
+    const caminhoPdf = texto(dados.caminho_pdf)
+    return {
+      estado: 'invalidada',
+      manutencaoId,
+      caminhoPdf: caminhoComprovanteValido(manutencaoId, caminhoPdf) ? caminhoPdf : null,
+    }
   }
   if (dados.situacao === 'encerrada') {
     const manutencaoId = texto(dados.manutencao_id)
     if (!idValido(manutencaoId)) return null
-    return { estado: 'encerrada', manutencaoId }
+    const caminhoPdf = texto(dados.caminho_pdf)
+    return {
+      estado: 'encerrada',
+      manutencaoId,
+      caminhoPdf: caminhoComprovanteValido(manutencaoId, caminhoPdf) ? caminhoPdf : null,
+    }
   }
   const pagina = paginaDoLink(bruto)
   if (!pagina) return null
-  if (pagina.confirmadoEm) return { estado: 'encerrada', manutencaoId: pagina.manutencaoId }
+  if (pagina.confirmadoEm) return { estado: 'encerrada', manutencaoId: pagina.manutencaoId, caminhoPdf: pagina.caminhoPdf }
   return { estado: 'aberta', pagina }
 }
 
@@ -143,7 +153,9 @@ export function modoPdfPublico(
   if (!leitura) return null
   if (leitura.estado === 'aberta') return { modo: 'inline', caminho: leitura.pagina.caminhoPdf }
   if (!concessao || concessao.manutencaoId.toLowerCase() !== leitura.manutencaoId.toLowerCase()) return null
-  const caminho = caminhoComprovante(leitura.manutencaoId)
+  const caminho = leitura.caminhoPdf && caminhoComprovanteValido(leitura.manutencaoId, leitura.caminhoPdf)
+    ? leitura.caminhoPdf
+    : caminhoComprovante(leitura.manutencaoId)
   if (!caminho) return null
   return { modo: 'attachment', caminho }
 }

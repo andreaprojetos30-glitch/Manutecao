@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import fontkit from '@pdf-lib/fontkit'
 import { PDFDocument, PDFString, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib'
-import { IDENTIFICACAO_ELEVA, LIMITE_OBSERVACAO_ADMINISTRACAO, type Comprovante } from '@/lib/comprovante'
+import { IDENTIFICACAO_ELEVA, LIMITE_OBSERVACAO_ADMINISTRACAO, type Comprovante, type OcorrenciaIdentificada } from '@/lib/comprovante'
 
 export const COR_VERDE = '#1e3a2b'
 export const COR_DOURADO = '#b08d57'
@@ -24,7 +24,13 @@ const ROTULO_CONDOMINIO = 'Condomínio'
 const ROTULO_DATA = 'Data efetiva'
 const ROTULO_PRESTADOR = 'Prestador'
 const ROTULO_EQUIPAMENTOS = 'Equipamentos atendidos'
-const ROTULO_OBSERVACAO = 'Observação da administração'
+const ROTULO_OBSERVACAO = 'Observações da ELEVA'
+const LIMITE_DESCRICAO_OCORRENCIA = 4000
+const TAMANHO_NOME_EQUIPAMENTO = 12
+const TAMANHO_DESCRICAO_EQUIPAMENTO = 10
+const PASSO_NOME_EQUIPAMENTO = 17
+const PASSO_DESCRICAO_EQUIPAMENTO = 14
+const RECUO_EQUIPAMENTO = 14
 const ROTULO_FAIXA = 'MANUTENÇÃO'
 const MARCA_INSTAGRAM = '@elevacondominio'
 const LINK_INSTAGRAM = 'https://www.instagram.com/elevacondominio/'
@@ -60,17 +66,17 @@ export function tituloPdfPermitido(titulo: string) {
   return Number(encontrado[1]) <= Number(encontrado[2])
 }
 
-function textoAceito(valor: unknown): valor is string {
+function textoAceito(valor: unknown, limite = LIMITE_TEXTO): valor is string {
   return typeof valor === 'string'
     && valor.length > 0
-    && valor.length <= LIMITE_TEXTO
+    && valor.length <= limite
     && valor === valor.trim()
     && !/[\u0000-\u001F\u007F]/.test(valor)
 }
 
 export function fecharComprovante(entrada: Comprovante | null | undefined): Comprovante | null {
   if (!entrada || typeof entrada !== 'object') return null
-  const { identificacao, titulo, condominio, dataEfetiva, prestador, equipamentos, observacaoAdministracao } = entrada
+  const { identificacao, titulo, condominio, dataEfetiva, prestador, equipamentos, observacaoAdministracao, ocorrenciasIdentificadas } = entrada
   if (identificacao !== IDENTIFICACAO_ELEVA || typeof titulo !== 'string' || !tituloPdfPermitido(titulo)) return null
   if (!textoAceito(condominio) || !textoAceito(prestador) || !textoAceito(dataEfetiva)) return null
   if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dataEfetiva)) return null
@@ -78,10 +84,32 @@ export function fecharComprovante(entrada: Comprovante | null | undefined): Comp
   if (observacaoAdministracao !== null && observacaoAdministracao !== undefined && !textoAceito(observacaoAdministracao)) return null
   if (typeof observacaoAdministracao === 'string' && observacaoAdministracao.length > LIMITE_OBSERVACAO_ADMINISTRACAO) return null
 
-  const nomes: string[] = []
-  for (const nome of equipamentos) {
+  const nomes: Array<{ nome: string; descricao: string | null }> = []
+  for (const item of equipamentos as unknown[]) {
+    const nome = typeof item === 'string' ? item : item && typeof item === 'object' ? (item as { nome?: unknown }).nome : null
+    const descricaoBruta = item && typeof item === 'object' ? (item as { descricao?: unknown }).descricao : null
     if (!textoAceito(nome)) return null
-    nomes.push(nome)
+    if (descricaoBruta !== null && descricaoBruta !== undefined && !textoDescricaoAceito(descricaoBruta)) return null
+    nomes.push({
+      nome,
+      descricao: typeof descricaoBruta === 'string' ? descricaoBruta : null,
+    })
+  }
+
+  const ocorrencias: OcorrenciaIdentificada[] = []
+  if (ocorrenciasIdentificadas !== undefined && ocorrenciasIdentificadas !== null) {
+    if (!Array.isArray(ocorrenciasIdentificadas) || ocorrenciasIdentificadas.length > LIMITE_EQUIPAMENTOS) return null
+    for (const item of ocorrenciasIdentificadas) {
+      if (!item || typeof item !== 'object') return null
+      if (!textoAceito(item.equipamento) || !textoDescricaoAceito(item.descricao)) return null
+      ocorrencias.push({ equipamento: item.equipamento, descricao: item.descricao })
+    }
+  }
+
+  for (const item of ocorrencias) {
+    const alvo = nomes.find((linha) => linha.nome === item.equipamento && (!linha.descricao || linha.descricao === item.descricao))
+    if (!alvo) return null
+    alvo.descricao = item.descricao
   }
 
   return {
@@ -92,7 +120,16 @@ export function fecharComprovante(entrada: Comprovante | null | undefined): Comp
     prestador,
     equipamentos: nomes,
     observacaoAdministracao: observacaoAdministracao ?? null,
+    ocorrenciasIdentificadas: nomes.flatMap((item) => (item.descricao ? [{ equipamento: item.nome, descricao: item.descricao }] : [])),
   }
+}
+
+function textoDescricaoAceito(valor: unknown): valor is string {
+  return typeof valor === 'string'
+    && valor.length > 0
+    && valor.length <= LIMITE_DESCRICAO_OCORRENCIA
+    && valor === valor.trim()
+    && !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(valor)
 }
 
 export function quebrarTexto(fonte: PDFFont, texto: string, tamanho: number, largura: number) {
@@ -293,20 +330,48 @@ async function desenhar(
   campo(ROTULO_DATA, comprovante.dataEfetiva)
   campo(ROTULO_PRESTADOR, comprovante.prestador)
 
-  const nomes = comprovante.equipamentos.map((nome) => quebrarTexto(fonteTexto, nome, 12, CONTEUDO - 16))
-  garantir(16 + 17)
+  garantir(16 + PASSO_NOME_EQUIPAMENTO)
   estado.rotuloAberto = ROTULO_EQUIPAMENTOS
   estado.pagina?.drawText(ROTULO_EQUIPAMENTOS, { x: MARGEM, y: estado.cursor, size: 9, font: fonteRotulo, color: DOURADO })
   estado.cursor -= 18
-  for (const linhas of nomes) {
-    linhas.forEach((linha, indice) => {
-      garantir(17)
+  for (const item of comprovante.equipamentos) {
+    const linhasNome = quebrarTexto(fonteTexto, item.nome, TAMANHO_NOME_EQUIPAMENTO, CONTEUDO - 16)
+    const linhasDescricao = item.descricao
+      ? item.descricao.split('\n').flatMap((paragrafo) => (
+        paragrafo
+          ? quebrarTexto(fonteTexto, paragrafo, TAMANHO_DESCRICAO_EQUIPAMENTO, CONTEUDO - RECUO_EQUIPAMENTO)
+          : []
+      ))
+      : []
+    garantir(PASSO_NOME_EQUIPAMENTO + (linhasDescricao.length > 0 ? 2 + PASSO_DESCRICAO_EQUIPAMENTO : 0))
+    linhasNome.forEach((linha, indice) => {
+      garantir(PASSO_NOME_EQUIPAMENTO)
       if (indice === 0) {
         estado.pagina?.drawRectangle({ x: MARGEM, y: estado.cursor + 3, width: 4.5, height: 4.5, color: DOURADO })
       }
-      estado.pagina?.drawText(linha, { x: MARGEM + 14, y: estado.cursor, size: 12, font: fonteTexto, color: TINTA })
-      estado.cursor -= 17
+      estado.pagina?.drawText(linha, {
+        x: MARGEM + RECUO_EQUIPAMENTO,
+        y: estado.cursor,
+        size: TAMANHO_NOME_EQUIPAMENTO,
+        font: fonteTexto,
+        color: TINTA,
+      })
+      estado.cursor -= PASSO_NOME_EQUIPAMENTO
     })
+    if (linhasDescricao.length > 0) {
+      estado.cursor -= 2
+      for (const linha of linhasDescricao) {
+        garantir(PASSO_DESCRICAO_EQUIPAMENTO)
+        estado.pagina?.drawText(linha, {
+          x: MARGEM + RECUO_EQUIPAMENTO,
+          y: estado.cursor,
+          size: TAMANHO_DESCRICAO_EQUIPAMENTO,
+          font: fonteTexto,
+          color: TINTA,
+        })
+        estado.cursor -= PASSO_DESCRICAO_EQUIPAMENTO
+      }
+    }
     estado.cursor -= 3
   }
   estado.rotuloAberto = null

@@ -132,10 +132,13 @@ function linhaSuja(parcial: Record<string, unknown> = {}) {
 }
 
 test('consulta do comprovante não pede campo interno', () => {
-  const proibidos = ['descricao', 'foto', 'providencia', 'solucao', 'observacao', 'sindico', 'classificacao', 'whatsapp', 'token', 'email', 'orcamento']
+  const proibidos = ['foto', 'providencia', 'solucao', 'sindico', 'classificacao', 'whatsapp', 'token', 'email', 'orcamento']
   for (const campo of proibidos) assert.equal(SELECT_COMPROVANTE.includes(campo), false, campo)
   assert.equal(SELECT_COMPROVANTE.includes('nome_identificacao'), true)
   assert.equal(SELECT_COMPROVANTE.includes('resolvida_no_local'), true)
+  assert.equal(SELECT_COMPROVANTE.includes('incluir_no_pdf'), true)
+  assert.equal(SELECT_COMPROVANTE.includes('descricao_original'), true)
+  assert.equal(SELECT_COMPROVANTE.includes('observacao_administracao'), true)
   assert.equal(SELECT_COMPROVANTE.includes('pdf_url'), true)
 })
 
@@ -148,7 +151,22 @@ test('linha interna vira só os campos do comprovante', () => {
   assert.equal(serializado.includes('foto'), false)
   assert.deepEqual(montado.visita.equipamentos, [{ nome: 'Esteira' }, { nome: 'Bike' }])
   assert.equal(montado.ocorrencias[0]?.resolvidaNoLocal, true)
+  assert.deepEqual(montado.ocorrenciasIdentificadas, [])
   assert.equal(montado.caminhoAtual, null)
+  const marcada = interpretarLinhaComprovante(linhaSuja({
+    itens_manutencao: [{
+      nome_identificacao: 'Esteira',
+      ocorrencias: {
+        resolvida_no_local: true,
+        incluir_no_pdf: true,
+        descricao_original: 'Correia frouxa no lado direito.',
+      },
+    }],
+  }))
+  assert.deepEqual(marcada?.ocorrenciasIdentificadas, [
+    { equipamento: 'Esteira', descricao: 'Correia frouxa no lado direito.' },
+  ])
+  assert.deepEqual(marcada?.visita.equipamentos, [{ nome: 'Esteira' }])
   assert.equal(JSON.stringify(montado).includes('https://'), false)
 })
 
@@ -202,7 +220,7 @@ test('finalização normal e resolvida no local saem sem observação', async ()
     assert.ok(resultado.pdf)
     const texto = await textoPdf(resultado.pdf)
     assert.equal(texto.includes('VISITA 24/36'), true, caso.nome)
-    assert.equal(junto(texto).includes(junto('Observação da administração')), false, caso.nome)
+    assert.equal(junto(texto).includes(junto('Observações da ELEVA')), false, caso.nome)
     for (const segredo of SEGREDOS) assert.equal(texto.includes(segredo), false, caso.nome)
     assert.equal(/ocorr[eê]ncia/i.test(texto), false, caso.nome)
     assert.equal(/or[cç]amento/i.test(texto), false, caso.nome)
@@ -225,7 +243,7 @@ test('pendência encaminhada só libera com a ressalva do ADM', async () => {
       return { erro: null }
     },
   })
-  assert.equal(semTexto.erro, 'Informe a observação da administração.')
+  assert.equal(semTexto.erro, 'Informe as Observações da ELEVA.')
   assert.equal(semTexto.pdf, null)
   assert.equal(destino.chamadas.length, 0)
   assert.equal(registrou, false)
@@ -247,7 +265,7 @@ test('pendência encaminhada só libera com a ressalva do ADM', async () => {
   assert.equal(registrou, true)
   assert.ok(liberado.pdf)
   const texto = await textoPdf(liberado.pdf)
-  assert.equal(junto(texto).includes(junto('Observação da administração')), true)
+  assert.equal(junto(texto).includes(junto('Observações da ELEVA')), true)
   assert.equal(junto(texto).includes(junto(RESSALVA)), true)
   for (const segredo of SEGREDOS) assert.equal(texto.includes(segredo), false)
   assert.equal(texto.includes('Motor com custo'), false)
@@ -301,7 +319,7 @@ test('títulos de avulsa, corretiva e retorno não criam fração contratual', a
     assert.ok(resultado.pdf)
     const texto = await textoPdf(resultado.pdf)
     assert.equal(texto.includes(titulo), true, titulo)
-    assert.equal(junto(texto).includes(junto('Observação da administração')), false, titulo)
+    assert.equal(junto(texto).includes(junto('Observações da ELEVA')), false, titulo)
     assert.equal(/VISITA \d+\/\d+/.test(texto), false, titulo)
   }
 })
@@ -411,7 +429,7 @@ test('pendência grava só a ressalva do ADM e bloqueia texto vazio', async () =
     true,
     '   ',
   )
-  assert.equal(bloqueada.erro, 'Informe a observação da administração.')
+  assert.equal(bloqueada.erro, 'Informe as Observações da ELEVA.')
   assert.equal(bloqueada.caminho, null)
   assert.equal(destino.chamadas.length, 0)
 
@@ -465,7 +483,7 @@ test('pendência grava só a ressalva do ADM e bloqueia texto vazio', async () =
   assert.ok(destino.chamadas.at(-1))
   const texto = await textoPdf(destino.chamadas.at(-1)!.conteudo)
   assert.equal(junto(texto).includes(junto(RESSALVA)), true)
-  assert.equal(junto(texto).includes(junto('Observação da administração')), true)
+  assert.equal(junto(texto).includes(junto('Observações da ELEVA')), true)
   for (const segredo of SEGREDOS) assert.equal(texto.includes(segredo), false)
 })
 
@@ -507,14 +525,25 @@ test('a finalização lê o comprovante no servidor e grava com a sessão do pre
 test('ficha pede a ressalva do ADM e a autorização sem URL pública', () => {
   const ficha = fs.readFileSync('app/adm/manutencoes/[id]/page.tsx', 'utf8')
   const tratamento = fs.readFileSync('app/adm/manutencoes/TratamentoOcorrencia.tsx', 'utf8')
+  const selecao = fs.readFileSync('app/adm/manutencoes/SelecaoOcorrenciasPdf.tsx', 'utf8')
   const prestador = fs.readFileSync('app/prestador/acoes.ts', 'utf8')
+  const observacoes = fs.readFileSync('app/adm/manutencoes/ObservacoesEleva.tsx', 'utf8')
   const inicio = ficha.indexOf('function ComprovanteDaVisita')
   const comprovante = ficha.slice(inicio, ficha.indexOf('function FormReagendar'))
   assert.equal(tratamento.includes('Depende de orçamento?'), true)
   assert.equal(tratamento.includes('não libera o comprovante'), true)
   assert.equal(comprovante.includes('Autorizar liberação do comprovante'), true)
-  assert.equal(comprovante.includes('name="observacao_administracao"'), true)
-  assert.equal(comprovante.includes('Observação da administração'), true)
+  assert.equal(observacoes.includes('name = \'observacao_administracao\'') || observacoes.includes('observacao_administracao'), true)
+  assert.equal(comprovante.includes('ObservacoesEleva'), true)
+  assert.equal(observacoes.includes('Observações da ELEVA'), true)
+  assert.equal(ficha.includes('Atualizar comprovante'), true)
+  assert.equal(ficha.includes('Registrar correção do comprovante'), true)
+  assert.equal(selecao.includes('Incluir ocorrência no PDF'), true)
+  assert.equal(selecao.includes('requestSubmit'), false)
+  assert.equal(selecao.includes('/adm/manutencoes/selecao-pdf'), true)
+  assert.equal(tratamento.includes('SelecaoOcorrenciasPdf'), true)
+  assert.equal(observacoes.includes('sessionStorage'), true)
+  assert.equal(ficha.includes('visitaId={visitaId}'), true)
   assert.equal(comprovante.includes('item.descricao'), false)
   assert.equal(comprovante.includes('item.providencia'), false)
   assert.equal(comprovante.includes('item.solucao'), false)

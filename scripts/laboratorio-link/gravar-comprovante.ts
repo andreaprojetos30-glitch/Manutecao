@@ -149,7 +149,7 @@ async function main() {
     preparado.comprovante.condominio,
     preparado.comprovante.dataEfetiva,
     preparado.comprovante.prestador,
-    ...preparado.comprovante.equipamentos,
+    ...preparado.comprovante.equipamentos.flatMap((item) => (item.descricao ? [item.nome, item.descricao] : [item.nome])),
   ]
   if (esperados.some((trecho) => !texto.includes(trecho)) || /Açores|VISITA 2\/12|18\/03\/2026/.test(texto)) {
     throw new Error('O comprovante gerado não corresponde à manutenção do laboratório.')

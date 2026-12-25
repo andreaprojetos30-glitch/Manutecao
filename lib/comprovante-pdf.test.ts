@@ -200,7 +200,8 @@ test('PDF da visita traz a identidade e só os dados permitidos', async () => {
   assert.equal(lido.cores.fundo, true)
   assert.equal(lido.imagem, true)
   assert.equal(lido.texto.includes('REALIZADA EM'), false)
-  assert.equal(junto(lido.texto).includes(junto('Observação da administração')), false)
+  assert.equal(junto(lido.texto).includes(junto('Observações da ELEVA')), false)
+  assert.equal(junto(lido.texto).includes(junto('Ocorrências identificadas')), false)
   assert.equal(lido.texto.includes('ocorrência'), false)
   assert.equal(lido.texto.includes('ocorrencia'), false)
 })
@@ -325,7 +326,7 @@ test('PDF só mostra a ressalva escrita pelo ADM', async () => {
   assert.equal(gerado.erro, null)
   assert.ok(gerado.pdf)
   const lido = await lerPdf(gerado.pdf)
-  assert.equal(junto(lido.texto).includes(junto('Observação da administração')), true)
+  assert.equal(junto(lido.texto).includes(junto('Observações da ELEVA')), true)
   assert.equal(junto(lido.texto).includes(junto(ressalva)), true)
   for (const segredo of SEGREDOS) assert.equal(lido.texto.includes(segredo), false, segredo)
   assert.equal(Buffer.from(gerado.pdf).includes(Buffer.from('SEGREDO')), false)
@@ -344,15 +345,63 @@ test('PDF recusa título antigo, equipamento com ocorrência e logo ausente', as
 
   const equipamentoSujo = await gerarPdfComprovante({
     ...preparado.comprovante,
-    equipamentos: [{ nome: 'Elíptico', descricao: 'SEGREDO-DESCRICAO' } as unknown as string],
+    equipamentos: [{ nome: 'Elíptico', descricao: null, foto: 'SEGREDO-FOTO' } as unknown as { nome: string; descricao: string | null }],
   }, recursos)
-  assert.equal(equipamentoSujo.pdf, null)
+  assert.equal(equipamentoSujo.erro, null)
+  assert.ok(equipamentoSujo.pdf)
+  const sujoLido = await lerPdf(equipamentoSujo.pdf)
+  assert.equal(sujoLido.texto.includes('SEGREDO'), false)
 
   const semLogo = await gerarPdfComprovante(preparado.comprovante, {
     ...recursos,
     logo: new Uint8Array(),
   })
   assert.equal(semLogo.pdf, null)
+})
+
+test('PDF mostra só a ocorrência marcada e as Observações da ELEVA', async () => {
+  const descricao = 'Correia frouxa no lado direito, com ruído na partida.'
+  const observacao = 'A visita foi realizada. A correia segue em acompanhamento.'
+  const preparado = prepararComprovante(visita({
+    equipamentos: [{ nome: 'Elíptico' }, { nome: 'Bicicleta horizontal' }],
+  }), observacao, [
+    { equipamento: 'Elíptico', descricao },
+  ])
+  assert.ok(preparado.comprovante)
+  const gerado = await gerarPdfComprovante(preparado.comprovante, recursos)
+  assert.equal(gerado.erro, null)
+  assert.ok(gerado.pdf)
+  const lido = await lerPdf(gerado.pdf)
+  const texto = junto(lido.texto)
+  assert.equal(texto.includes(junto('Ocorrências identificadas')), false)
+  assert.equal(texto.includes(junto('Elíptico')), true)
+  assert.equal(texto.includes(junto(descricao)), true)
+  assert.equal(texto.includes(junto('Bicicleta horizontal')), true)
+  assert.equal(texto.includes(junto('Observações da ELEVA')), true)
+  assert.equal(texto.includes(junto(observacao)), true)
+  assert.equal(lido.texto.includes('SEGREDO'), false)
+  const nome = lido.trechos[0].find((trecho) => trecho.texto === 'Elíptico')
+  const detalhe = lido.trechos[0].find((trecho) => junto(trecho.texto).includes(junto('Correia frouxa')))
+  assert.ok(nome)
+  assert.ok(detalhe)
+  assert.ok(detalhe.tamanho < nome.tamanho)
+  assert.ok(Math.abs(detalhe.x - nome.x) < 0.5)
+  assert.ok(detalhe.y < nome.y)
+  assert.equal(lido.trechos[0].filter((trecho) => trecho.texto === 'Elíptico').length, 1)
+})
+
+test('descrição longa da ocorrência quebra a página sem perder texto', async () => {
+  const descricao = `${'Texto longo da ocorrência para conferir a quebra de linha e a paginação. '.repeat(40)}Fim da descrição.`
+  const preparado = prepararComprovante(visita(), null, [{ equipamento: 'Elíptico', descricao }])
+  assert.ok(preparado.comprovante)
+  const gerado = await gerarPdfComprovante(preparado.comprovante, recursos)
+  assert.ok(gerado.pdf)
+  const lido = await lerPdf(gerado.pdf)
+  assert.ok(lido.paginas.length > 1)
+  assert.equal(junto(lido.texto).includes(junto('Texto longo da ocorrência')), true)
+  assert.equal(junto(lido.paginas[0]).includes(junto('Fim')), true)
+  assert.equal(junto(lido.paginas[1]).includes(junto('da descrição.')), true)
+  assert.equal(junto(lido.paginas[1]).includes(junto('Bicicleta horizontal')), true)
 })
 
 test('o logo oficial entra no arquivo', async () => {

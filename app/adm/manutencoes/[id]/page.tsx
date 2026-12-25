@@ -1,7 +1,8 @@
 import { Avisos } from '@/app/adm/componentes/Avisos'
 import { BotaoSubmit } from '@/app/adm/componentes/BotaoSubmit'
 import { Painel } from '@/app/adm/componentes/Painel'
-import { armazenarLiberacaoComprovante, autorizarLiberacaoComprovante, cancelarManutencaoAvulsa, excluirManutencaoAvulsa, liberarExecucao, reagendarVisita, retirarLiberacaoExecucao, trocarPrestadorVisita } from '@/app/adm/manutencoes/acoes'
+import { armazenarLiberacaoComprovante, atualizarComprovanteVisita, autorizarLiberacaoComprovante, cancelarManutencaoAvulsa, corrigirComprovanteVisita, excluirManutencaoAvulsa, liberarExecucao, reagendarVisita, retirarLiberacaoExecucao, trocarPrestadorVisita } from '@/app/adm/manutencoes/acoes'
+import { ObservacoesEleva } from '@/app/adm/manutencoes/ObservacoesEleva'
 import { CancelarManutencaoAdm } from '@/app/adm/manutencoes/CancelarManutencaoAdm'
 import { EnvioWhatsapp } from '@/app/adm/manutencoes/EnvioWhatsapp'
 import { LinkSindico } from '@/app/adm/manutencoes/LinkSindico'
@@ -9,12 +10,10 @@ import { TratamentoOcorrencia } from '@/app/adm/manutencoes/TratamentoOcorrencia
 import { dataHumana, hojeIso } from '@/lib/cadastros'
 import { listarPrestadores } from '@/lib/consultas-cadastro'
 import { opcoesPrestador } from '@/lib/consultas-contrato'
-import { historicoExecucao, historicoOcorrencias, historicoReagendamentos, lerManutencao, retornosOcorrencias, type EquipamentoDaVisita } from '@/lib/consultas-manutencao'
+import { historicoExecucao, historicoOcorrencias, historicoReagendamentos, historicoVersoesComprovante, lerManutencao, retornosOcorrencias, type EquipamentoDaVisita } from '@/lib/consultas-manutencao'
 import { dataHoraHumana, fraseManutencaoPdf, identificacaoCancelamento, podeCancelarAdministrativamente, rotuloManutencao, textoHistoricoExecucao, textoRegistroAnterior, visitaAtrasada } from '@/lib/manutencoes'
 import { rotuloResultado } from '@/lib/execucao'
 import { assinarFoto } from '@/lib/fotos'
-import { LIMITE_OBSERVACAO_ADMINISTRACAO } from '@/lib/comprovante'
-import { caminhoComprovante } from '@/lib/comprovante-armazenamento'
 import { lerResumoConfirmacao } from '@/lib/confirmacao-sindico-dados'
 import { lerResumoEnvio } from '@/lib/whatsapp-comprovante-dados'
 import { lerFichaAcompanhamento } from '@/lib/acompanhamento-comprovante-dados'
@@ -56,7 +55,7 @@ export default async function ManutencaoPage({
     {
       registroAnterior: visita.registro_anterior,
       status: visita.status,
-      caminho: visita.comprovanteLiberado ? caminhoComprovante(visita.id) : null,
+      caminho: visita.caminhoComprovante,
     },
     ocorrenciasParaLiberacao(visita.equipamentos),
   )
@@ -65,6 +64,7 @@ export default async function ManutencaoPage({
   const leituraEnvio = situacaoComprovante === 'liberada' ? await lerResumoEnvio(visita.id) : null
   const leituraAcompanhamento = comprovanteVisivel ? await lerFichaAcompanhamento(visita.id) : null
   const leituraManual = comprovanteVisivel ? await lerResumoConfirmacaoManual(visita.id) : null
+  const versoes = comprovanteVisivel ? await historicoVersoesComprovante(visita.id) : { erro: null, linhas: [] }
   const historico = await historicoReagendamentos(visita.id)
   const movimentos = visita.registro_anterior ? { erro: null, linhas: [] } : await historicoExecucao(visita.id)
   const prestadoresTroca = visita.status === 'programada' && !visita.registro_anterior
@@ -176,10 +176,16 @@ export default async function ManutencaoPage({
         visitaId={visita.id}
         observacao={visita.observacaoAdministracao}
         situacao={situacaoComprovante}
+        confirmado={Boolean(
+          (leituraLink?.estado === 'ok' && leituraLink.resumo.confirmadoEm)
+          || (leituraManual?.estado === 'ok' && leituraManual.resumo.origemVigente === 'manual'),
+        )}
+        exigeObservacao={ocorrenciasParaLiberacao(visita.equipamentos).some((item) => item.resolvidaNoLocal === false)}
         link={leituraLink}
         envio={leituraEnvio}
         acompanhamento={leituraAcompanhamento}
         manual={leituraManual}
+        versoes={versoes}
       />
 
       {visita.registro_anterior ? null : (
@@ -429,6 +435,7 @@ async function OcorrenciasDaVisita({
           nome={item.nome}
           resolvidaNoLocal={item.resolvida === true}
           descricao={item.descricao ?? ''}
+          incluirNoPdf={item.incluirNoPdf}
           foto={foto}
           situacao={item.situacao ?? 'aberta'}
           necessitaOrcamento={item.necessitaOrcamento}
@@ -456,18 +463,24 @@ function ComprovanteDaVisita({
   visitaId,
   situacao,
   observacao,
+  confirmado,
+  exigeObservacao,
   link,
   envio,
   acompanhamento,
   manual,
+  versoes,
 }: {
   visitaId: string
   situacao: string
   observacao: string | null
+  confirmado: boolean
+  exigeObservacao: boolean
   link: Awaited<ReturnType<typeof lerResumoConfirmacao>> | null
   envio: Awaited<ReturnType<typeof lerResumoEnvio>> | null
   acompanhamento: Awaited<ReturnType<typeof lerFichaAcompanhamento>> | null
   manual: Awaited<ReturnType<typeof lerResumoConfirmacaoManual>> | null
+  versoes: Awaited<ReturnType<typeof historicoVersoesComprovante>>
 }) {
   const ficha = acompanhamento?.estado === 'ok' ? acompanhamento.ficha : null
   const fato = ficha?.ativado && ficha.incluida ? ficha.fato : null
@@ -487,6 +500,31 @@ function ComprovanteDaVisita({
           Comprovante liberado.{' '}
           <a href={`/adm/manutencoes/${visitaId}/comprovante`}>Abrir comprovante</a>
         </p>
+      ) : null}
+      {versoes.erro ? (
+        <p className="aviso" role="alert">
+          {versoes.erro}
+        </p>
+      ) : null}
+      {versoes.linhas.length > 1 ? (
+        <div>
+          <h3>Versões do comprovante</h3>
+          <ul className="historico">
+            {versoes.linhas.map((item) => (
+              <li key={item.id}>
+                <div>
+                  <strong>
+                    {item.classe === 'original' ? 'Original' : item.classe === 'correcao' ? 'Correção' : 'Atualização'} · versão {item.ordem}
+                  </strong>
+                  <span className="meta">
+                    {item.emitidoPorNome ?? 'ADM'} · {dataHoraHumana(item.emitidoEm)}
+                  </span>
+                  <a href={`/adm/manutencoes/${visitaId}/comprovante?ordem=${item.ordem}`}>Abrir esta versão</a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       {situacao === 'invalidada' ? (
         <p className="nota">Novas confirmações pelo síndico estão impedidas. Confirmações anteriores permanecem.</p>
@@ -548,14 +586,15 @@ function ComprovanteDaVisita({
       ) : null}
       {(situacao === 'liberada' || situacao === 'invalidada') && observacao ? (
         <div>
-          <h3>Observação da administração</h3>
+          <h3>Observações da ELEVA</h3>
           <p>{observacao}</p>
         </div>
       ) : null}
       {situacao === 'liberar' ? (
         <form action={armazenarLiberacaoComprovante}>
           <input type="hidden" name="visita_id" value={visitaId} />
-          <p className="nota">O comprovante já pode ser liberado, sem observação. Falta armazená-lo.</p>
+          <p className="nota">O comprovante já pode ser liberado. As Observações da ELEVA são opcionais. Falta armazená-lo.</p>
+          <ObservacoesEleva visitaId={visitaId} valorInicial={observacao ?? ''} />
           <div className="acoes">
             <BotaoSubmit pendenteTexto="Liberando…">Liberar comprovante</BotaoSubmit>
           </div>
@@ -565,22 +604,29 @@ function ComprovanteDaVisita({
         <form action={autorizarLiberacaoComprovante}>
           <input type="hidden" name="visita_id" value={visitaId} />
           <p className="nota">
-            A visita foi realizada e há uma questão em acompanhamento. Escreva somente a ressalva que irá no comprovante.
-            Descrições, fotos, providências e soluções internas não entram no PDF. O orçamento pode continuar pendente e
-            será tratado à parte com o cliente.
+            A visita foi realizada e há uma questão em acompanhamento. Escreva as Observações da ELEVA que irão no comprovante.
+            A descrição original só entra se o ADM marcar a ocorrência. Fotos, providências e soluções internas não entram no PDF.
+            O orçamento pode continuar pendente e será tratado à parte com o cliente.
           </p>
-          <label>
-            Observação da administração
-            <textarea
-              name="observacao_administracao"
-              rows={4}
-              required
-              maxLength={LIMITE_OBSERVACAO_ADMINISTRACAO}
-              placeholder="A visita foi realizada. Há uma questão em acompanhamento."
-            />
-          </label>
+          <ObservacoesEleva visitaId={visitaId} valorInicial={observacao ?? ''} obrigatoria />
           <div className="acoes">
             <BotaoSubmit pendenteTexto="Liberando…">Autorizar liberação do comprovante</BotaoSubmit>
+          </div>
+        </form>
+      ) : null}
+      {situacao === 'liberada' ? (
+        <form action={confirmado ? corrigirComprovanteVisita : atualizarComprovanteVisita}>
+          <input type="hidden" name="visita_id" value={visitaId} />
+          <p className="nota">
+            {confirmado
+              ? 'O comprovante já foi confirmado. A correção formal preserva o documento original, a confirmação e o histórico. Depois será preciso novo envio e nova confirmação.'
+              : 'Atualiza o comprovante desta manutenção. O PDF original permanece no histórico. A liberação, a data e a situação das ocorrências não mudam.'}
+          </p>
+          <ObservacoesEleva visitaId={visitaId} valorInicial={observacao ?? ''} obrigatoria={exigeObservacao} />
+          <div className="acoes">
+            <BotaoSubmit pendenteTexto={confirmado ? 'Corrigindo…' : 'Atualizando…'}>
+              {confirmado ? 'Registrar correção do comprovante' : 'Atualizar comprovante'}
+            </BotaoSubmit>
           </div>
         </form>
       ) : null}

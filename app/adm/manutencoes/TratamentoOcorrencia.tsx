@@ -1,5 +1,6 @@
 import { BotaoSubmit } from '@/app/adm/componentes/BotaoSubmit'
 import { programarRetornoOcorrencia, registrarTratamentoOcorrencia } from '@/app/adm/manutencoes/acoes'
+import { SelecaoOcorrenciasPdf } from '@/app/adm/manutencoes/SelecaoOcorrenciasPdf'
 import { dataHumana } from '@/lib/cadastros'
 import type { MovimentoOcorrencia, RetornoOcorrencia } from '@/lib/consultas-manutencao'
 import { rotuloStatusVisita } from '@/lib/contratos'
@@ -12,6 +13,7 @@ export function TratamentoOcorrencia({
   nome,
   resolvidaNoLocal,
   descricao,
+  incluirNoPdf,
   foto,
   situacao,
   necessitaOrcamento,
@@ -27,6 +29,7 @@ export function TratamentoOcorrencia({
   nome: string
   resolvidaNoLocal: boolean
   descricao: string
+  incluirNoPdf: boolean
   foto: string | null
   situacao: string
   necessitaOrcamento: boolean
@@ -47,7 +50,10 @@ export function TratamentoOcorrencia({
     <article className="bloco">
       <h3>{nome}</h3>
       <p className="nota">{resolvidaNoLocal ? 'Resolvida no local pelo prestador.' : 'Não resolvida no local. O registro original permanece.'}</p>
-      <p>{descricao}</p>
+      <div className="ocorrencia-pdf">
+        <p>{descricao}</p>
+        <SelecaoOcorrenciasPdf visitaId={visitaId} ocorrenciaId={ocorrenciaId} marcada={incluirNoPdf} />
+      </div>
       {foto ? <img className="foto-previa" src={foto} alt={`Foto registrada em ${nome}`} /> : null}
       <p>
         <strong>Situação: </strong>
@@ -104,7 +110,7 @@ export function TratamentoOcorrencia({
         <p className="nota">A situação da ocorrência não altera o status da visita nem o registro do prestador.</p>
         {resolvidaNoLocal ? null : (
           <p className="nota">
-            Pendência encaminhada à administração: o comprovante só é liberado depois da observação da administração. O
+            Pendência encaminhada à administração: o comprovante só é liberado depois das Observações da ELEVA. O
             orçamento segue à parte e não libera o comprovante. A visita não muda de status.
           </p>
         )}

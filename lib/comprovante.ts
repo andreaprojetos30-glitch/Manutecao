@@ -13,7 +13,18 @@ export const CAMPOS_COMPROVANTE = [
   'prestador',
   'equipamentos',
   'observacaoAdministracao',
+  'ocorrenciasIdentificadas',
 ] as const
+
+export type OcorrenciaIdentificada = {
+  equipamento: string
+  descricao: string
+}
+
+export type EquipamentoComprovante = {
+  nome: string
+  descricao: string | null
+}
 
 export type Comprovante = {
   identificacao: typeof IDENTIFICACAO_ELEVA
@@ -21,8 +32,9 @@ export type Comprovante = {
   condominio: string
   dataEfetiva: string
   prestador: string
-  equipamentos: string[]
+  equipamentos: EquipamentoComprovante[]
   observacaoAdministracao: string | null
+  ocorrenciasIdentificadas: OcorrenciaIdentificada[]
 }
 
 export type OcorrenciaParaLiberacao = {
@@ -38,7 +50,7 @@ export type VisitaParaComprovante = {
   condominio: string
   dataEfetiva: string | null
   prestador: string | null
-  equipamentos: Array<{ nome: string }>
+  equipamentos: Array<{ nome: string; descricao?: string | null }>
 }
 
 function inteiro(valor: number | null): valor is number {
@@ -47,6 +59,15 @@ function inteiro(valor: number | null): valor is number {
 
 function textoLimpo(valor: string | null | undefined) {
   return (valor ?? '').replace(/\s+/g, ' ').trim()
+}
+
+export function textoDescricaoOriginal(valor: string | null | undefined) {
+  if (typeof valor !== 'string') return null
+  const texto = valor.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim()
+  if (!texto) return null
+  if (texto.length > 4000) return null
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(texto)) return null
+  return texto
 }
 
 export function tituloComprovante(tipo: string, numero: number | null, total: number | null) {
@@ -72,21 +93,26 @@ export function comprovanteExigeAutorizacao(ocorrencias: OcorrenciaParaLiberacao
 
 export function normalizarObservacaoAdministracao(valor: string | null | undefined, obrigatoria: boolean) {
   const texto = (valor ?? '').replace(/\s+/g, ' ').trim()
-  if (!obrigatoria) {
-    if (texto) return { erro: 'Manutenção concluída normalmente não recebe observação.', observacao: null }
+  if (!texto) {
+    if (obrigatoria) return { erro: 'Informe as Observações da ELEVA.', observacao: null }
     return { erro: null, observacao: null as string | null }
   }
-  if (!texto) return { erro: 'Informe a observação da administração.', observacao: null }
   if (texto.length > LIMITE_OBSERVACAO_ADMINISTRACAO) {
-    return { erro: 'A observação da administração precisa caber em 400 caracteres.', observacao: null }
+    return { erro: 'As Observações da ELEVA precisam caber em 400 caracteres.', observacao: null }
   }
-  if (/[\u0000-\u001F\u007F]/.test(texto)) return { erro: 'Informe a observação da administração.', observacao: null }
+  if (/[\u0000-\u001F\u007F]/.test(texto)) return { erro: 'Informe as Observações da ELEVA.', observacao: null }
   return { erro: null, observacao: texto }
+}
+
+export function textoContadorObservacaoEleva(quantidade: number, limite = LIMITE_OBSERVACAO_ADMINISTRACAO) {
+  const usado = Number.isFinite(quantidade) && quantidade > 0 ? Math.floor(quantidade) : 0
+  return `${usado.toLocaleString('pt-BR')} de ${limite.toLocaleString('pt-BR')}`
 }
 
 export function prepararComprovante(
   visita: VisitaParaComprovante,
   observacaoAdministracao?: string | null,
+  ocorrenciasIdentificadas: OcorrenciaIdentificada[] = [],
 ): { erro: string; comprovante: null } | { erro: null; comprovante: Comprovante } {
   if (visita.registroAnterior) return { erro: 'Registro anterior não gera comprovante.', comprovante: null }
   if (visita.status === 'cancelada') return { erro: 'Manutenção cancelada não gera comprovante.', comprovante: null }
@@ -103,17 +129,35 @@ export function prepararComprovante(
   const prestador = textoLimpo(visita.prestador)
   if (!prestador) return { erro: 'Informe o prestador.', comprovante: null }
 
-  const equipamentos = visita.equipamentos
-    .map((item) => textoLimpo(item.nome))
-    .filter((nome) => nome.length > 0)
+  const equipamentos: EquipamentoComprovante[] = []
+  for (const item of visita.equipamentos) {
+    const nome = textoLimpo(item.nome)
+    if (!nome) continue
+    equipamentos.push({ nome, descricao: null })
+  }
   if (equipamentos.length === 0) return { erro: 'Informe os equipamentos atendidos.', comprovante: null }
 
   const textoObservacao = (observacaoAdministracao ?? '').replace(/\s+/g, ' ').trim()
   if (textoObservacao.length > LIMITE_OBSERVACAO_ADMINISTRACAO) {
-    return { erro: 'A observação da administração precisa caber em 400 caracteres.', comprovante: null }
+    return { erro: 'As Observações da ELEVA precisam caber em 400 caracteres.', comprovante: null }
   }
   if (textoObservacao && /[\u0000-\u001F\u007F]/.test(textoObservacao)) {
-    return { erro: 'Informe a observação da administração.', comprovante: null }
+    return { erro: 'Informe as Observações da ELEVA.', comprovante: null }
+  }
+
+  const ocorrencias: OcorrenciaIdentificada[] = []
+  for (const item of ocorrenciasIdentificadas) {
+    const equipamento = textoLimpo(item.equipamento)
+    const descricao = textoDescricaoOriginal(item.descricao)
+    if (!equipamento || !descricao) {
+      return { erro: 'Informe o equipamento e a descrição da ocorrência.', comprovante: null }
+    }
+    const alvo = equipamentos.find((linha) => linha.nome === equipamento && (!linha.descricao || linha.descricao === descricao))
+    if (!alvo) {
+      return { erro: 'Informe o equipamento e a descrição da ocorrência.', comprovante: null }
+    }
+    alvo.descricao = descricao
+    ocorrencias.push({ equipamento, descricao })
   }
 
   return {
@@ -126,6 +170,7 @@ export function prepararComprovante(
       prestador,
       equipamentos,
       observacaoAdministracao: textoObservacao || null,
+      ocorrenciasIdentificadas: ocorrencias,
     },
   }
 }
@@ -137,7 +182,7 @@ export function textoComprovante(comprovante: Comprovante) {
     comprovante.condominio,
     comprovante.dataEfetiva,
     comprovante.prestador,
-    ...comprovante.equipamentos,
+    ...comprovante.equipamentos.flatMap((item) => (item.descricao ? [item.nome, item.descricao] : [item.nome])),
     ...(comprovante.observacaoAdministracao ? [comprovante.observacaoAdministracao] : []),
   ].join('\n')
 }

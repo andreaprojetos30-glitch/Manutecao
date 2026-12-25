@@ -23,8 +23,19 @@ let senhaLab = 'laboratorio-local'
 const PDF_FIXO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tmp/comprovante-laboratorio.pdf')
 const PASTA_CONFIRMACAO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tmp/laboratorio-confirmacoes')
 const PASTA_AVULSA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tmp/laboratorio-avulsas')
+const PASTA_COMPROVANTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tmp/laboratorio-comprovantes')
 const TOKEN = /^[A-Za-z0-9_-]{43}$/
-const CAMINHO_PDF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/comprovante\.pdf$/
+const CAMINHO_PDF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/comprovante(?:-[2-9]|-[1-9][0-9]+)?\.pdf$/
+const FUNCOES_COMPROVANTE = new Set([
+  'definir_inclusao_ocorrencia_pdf',
+  'registrar_comprovante',
+  'gravar_versao_comprovante',
+  'registrar_tratamento_ocorrencia',
+])
+const FUNCOES_COMPROVANTE_VAZIAS = new Set([
+  'definir_inclusao_ocorrencia_pdf',
+  'registrar_tratamento_ocorrencia',
+])
 const CODIGO_DOCUMENTO = /^CM-[0-9]{4}-[0-9]{6}(-D)?$/
 const CONFIRMACAO_MANUAL = new Set([
   'resumo_confirmacao_comprovante',
@@ -554,9 +565,16 @@ select case
   when exists (
     select 1
     from public.manutencoes m
-    where m.id::text like '1ab00000-0000-4000-8000-%'
-      and m.pdf_url = :'lab_caminho'
-      and lower(m.id::text) || '/comprovante.pdf' = :'lab_caminho'
+    where m.id::text = split_part(:'lab_caminho', '/', 1)
+      and (
+        m.pdf_url = :'lab_caminho'
+        or exists (
+          select 1
+          from public.documentos_comprovante d
+          where d.manutencao_id = m.id
+            and d.caminho = :'lab_caminho'
+        )
+      )
   ) then 'sim'
   else 'nao'
 end;
@@ -592,7 +610,22 @@ select json_build_object(
     select coalesce(json_agg(json_build_object(
       'nome_identificacao', i.nome_identificacao,
       'resultado', i.resultado,
-      'ocorrencias', null
+      'ocorrencias', (
+        select json_build_object(
+          'id', o.id,
+          'status_ocorrencia', o.status_ocorrencia,
+          'providencia', o.providencia,
+          'solucao', o.solucao,
+          'resolvida_no_local', o.resolvida_no_local,
+          'descricao_original', o.descricao_original,
+          'foto_url', o.foto_url,
+          'necessita_orcamento', o.necessita_orcamento,
+          'orcamento_informado', o.orcamento_informado,
+          'incluir_no_pdf', o.incluir_no_pdf
+        )
+        from public.ocorrencias o
+        where o.item_manutencao_id = i.id
+      )
     )), '[]'::json)
     from public.itens_manutencao i
     where i.manutencao_id = m.id
@@ -710,10 +743,33 @@ async function lerCorpo(pedido, limite = 4096) {
   return Buffer.concat(pedacos)
 }
 
+function sqlTextoLab(valor) {
+  if (valor == null) return 'null'
+  if (typeof valor !== 'string' || valor.includes('\0') || valor.includes('$obs$')) return null
+  return `$obs$${valor}$obs$`
+}
+
+function arquivoComprovante(caminhoLogico) {
+  if (!CAMINHO_PDF.test(caminhoLogico) || caminhoLogico.includes('..') || caminhoLogico.includes('\\')) return null
+  const arquivo = path.resolve(PASTA_COMPROVANTE, caminhoLogico.replaceAll('/', '__'))
+  if (path.dirname(arquivo) !== path.resolve(PASTA_COMPROVANTE)) return null
+  return arquivo
+}
+
 function chavesExatas(bruto, esperadas) {
   if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return false
   const chaves = Object.keys(bruto)
   return chaves.length === esperadas.length && esperadas.every((chave) => chaves.includes(chave))
+}
+
+function corpoJsonRpc(resultado) {
+  if (!resultado) return 'null'
+  try {
+    JSON.parse(resultado)
+    return resultado
+  } catch {
+    return JSON.stringify(resultado)
+  }
 }
 
 function caminhoConfirmacao(pathname) {
@@ -920,6 +976,11 @@ const servidor = createServer(async (pedido, resposta) => {
         enviar(resposta, 200, objeto ? linha : `[${linha}]`, 'application/json; charset=utf-8')
         return
       }
+      if (tabela === 'manutencoes' && (caminho.searchParams.get('ocorrencia_origem_id') ?? '').startsWith('in.(')) {
+        console.log('GET retornos 200')
+        enviar(resposta, 200, '[]', 'application/json; charset=utf-8')
+        return
+      }
       if (tabela === 'manutencoes' && !caminho.searchParams.get('id')) {
         const sql = sqlListaManutencoes(caminho.searchParams)
         if (!sql) {
@@ -932,9 +993,50 @@ const servidor = createServer(async (pedido, resposta) => {
         enviar(resposta, 200, lista || '[]', 'application/json; charset=utf-8')
         return
       }
-      if (tabela === 'historico_reagendamentos' || tabela === 'prestadores') {
+      if (tabela === 'historico_reagendamentos' || tabela === 'prestadores' || tabela === 'historico_execucao' || tabela === 'historico_ocorrencias') {
         console.log(`GET ${tabela} 200`)
         enviar(resposta, 200, '[]', 'application/json; charset=utf-8')
+        return
+      }
+      if (tabela === 'documentos_comprovante') {
+        const id = idEq(caminho.searchParams, 'manutencao_id')
+        const ordemBruta = caminho.searchParams.get('ordem') ?? ''
+        const ordem = ordemBruta.startsWith('eq.') ? ordemBruta.slice(3) : ''
+        if (!id || (ordem && !/^[1-9][0-9]*$/.test(ordem))) {
+          console.log('GET documentos_comprovante 404')
+          enviar(resposta, 404, JSON.stringify({ message: 'consulta recusada' }), 'application/json; charset=utf-8')
+          return
+        }
+        const filtroOrdem = ordem ? `and d.ordem = ${ordem}` : ''
+        const lista = await consultar('', '', '', `${GUARDA}
+select coalesce((
+  select json_agg(json_build_object(
+    'id', d.id,
+    'classe', d.classe,
+    'ordem', d.ordem,
+    'caminho', d.caminho,
+    'emitido_em', d.emitido_em,
+    'usuarios', case when u.id is null then null else json_build_object('nome', u.nome) end
+  ) order by d.ordem)
+  from public.documentos_comprovante d
+  left join public.usuarios u on u.id = d.emitido_por
+  where d.manutencao_id = '${id}'::uuid
+    ${filtroOrdem}
+)::text, '[]');
+`)
+        if (objeto) {
+          const linhas = JSON.parse(lista || '[]')
+          if (!Array.isArray(linhas) || linhas.length !== 1) {
+            console.log('GET documentos_comprovante 406')
+            enviar(resposta, 406, JSON.stringify({ code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' }), 'application/json; charset=utf-8')
+            return
+          }
+          console.log('GET documentos_comprovante 200')
+          enviar(resposta, 200, JSON.stringify(linhas[0]), 'application/json; charset=utf-8')
+          return
+        }
+        console.log('GET documentos_comprovante 200')
+        enviar(resposta, 200, lista || '[]', 'application/json; charset=utf-8')
         return
       }
       if (tabela === 'ocorrencias_avulsas' || tabela === 'documentos_ocorrencia_avulsa') {
@@ -967,6 +1069,70 @@ const servidor = createServer(async (pedido, resposta) => {
 
     if (pedido.method === 'POST' && caminho.pathname.startsWith('/rest/v1/rpc/') && cabecalho(pedido, 'apikey') === ANON && lerJwt(autorizacao(pedido), 'acesso')) {
       const funcao = caminho.pathname.slice('/rest/v1/rpc/'.length)
+      if (FUNCOES_COMPROVANTE.has(funcao)) {
+        const bruto = JSON.parse((await lerCorpo(pedido, 16384)).toString('utf8'))
+        let sql = ''
+        if (funcao === 'definir_inclusao_ocorrencia_pdf') {
+          const ocorrencia = typeof bruto?.p_ocorrencia === 'string' ? bruto.p_ocorrencia.toLowerCase() : ''
+          if (!UUID.test(ocorrencia) || (bruto?.p_incluir !== true && bruto?.p_incluir !== false) || !chavesExatas(bruto, ['p_ocorrencia', 'p_incluir'])) {
+            console.log('POST rpc comprovante 400')
+            enviar(resposta, 400, JSON.stringify({ message: 'pedido recusado', code: 'P0001' }), 'application/json; charset=utf-8')
+            return
+          }
+          sql = `select public.definir_inclusao_ocorrencia_pdf('${ocorrencia}'::uuid, ${bruto.p_incluir ? 'true' : 'false'});`
+        }
+        if (funcao === 'registrar_comprovante') {
+          const id = typeof bruto?.p_id === 'string' ? bruto.p_id.toLowerCase() : ''
+          const caminhoPdf = typeof bruto?.p_caminho === 'string' ? bruto.p_caminho : ''
+          const observacao = sqlTextoLab(bruto?.p_observacao ?? null)
+          if (!UUID.test(id) || !CAMINHO_PDF.test(caminhoPdf) || (bruto?.p_autorizar !== true && bruto?.p_autorizar !== false) || observacao === null) {
+            console.log('POST rpc comprovante 400')
+            enviar(resposta, 400, JSON.stringify({ message: 'pedido recusado', code: 'P0001' }), 'application/json; charset=utf-8')
+            return
+          }
+          sql = `select public.registrar_comprovante('${id}'::uuid, '${caminhoPdf}', ${bruto.p_autorizar ? 'true' : 'false'}, ${observacao});`
+        }
+        if (funcao === 'gravar_versao_comprovante') {
+          const id = typeof bruto?.p_id === 'string' ? bruto.p_id.toLowerCase() : ''
+          const caminhoPdf = typeof bruto?.p_caminho === 'string' ? bruto.p_caminho : ''
+          const observacao = sqlTextoLab(bruto?.p_observacao ?? null)
+          const classe = bruto?.p_classe
+          if (!UUID.test(id) || !CAMINHO_PDF.test(caminhoPdf) || observacao === null || (classe !== 'atualizacao' && classe !== 'correcao') || !chavesExatas(bruto, ['p_id', 'p_caminho', 'p_observacao', 'p_classe'])) {
+            console.log('POST rpc comprovante 400')
+            enviar(resposta, 400, JSON.stringify({ message: 'pedido recusado', code: 'P0001' }), 'application/json; charset=utf-8')
+            return
+          }
+          sql = `select public.gravar_versao_comprovante('${id}'::uuid, '${caminhoPdf}', ${observacao}, '${classe}');`
+        }
+        if (funcao === 'registrar_tratamento_ocorrencia') {
+          const ocorrencia = typeof bruto?.p_ocorrencia === 'string' ? bruto.p_ocorrencia.toLowerCase() : ''
+          const situacao = typeof bruto?.p_situacao === 'string' ? bruto.p_situacao : ''
+          const observacao = sqlTextoLab(bruto?.p_observacao ?? '')
+          if (!UUID.test(ocorrencia) || !/^[a-z_]+$/.test(situacao) || observacao === null || (bruto?.p_depende_orcamento !== true && bruto?.p_depende_orcamento !== false)) {
+            console.log('POST rpc comprovante 400')
+            enviar(resposta, 400, JSON.stringify({ message: 'pedido recusado', code: 'P0001' }), 'application/json; charset=utf-8')
+            return
+          }
+          sql = `select public.registrar_tratamento_ocorrencia('${ocorrencia}'::uuid, '${situacao}', ${observacao}, ${bruto.p_depende_orcamento ? 'true' : 'false'});`
+        }
+        if (!sql) {
+          console.log('POST rpc comprovante 404')
+          enviar(resposta, 404, JSON.stringify({ message: 'funcao recusada' }), 'application/json; charset=utf-8')
+          return
+        }
+        try {
+          const resultado = await consultar('', '', '', `${GUARDA}
+select set_config('request.jwt.claim.sub', '${ADMIN_ID}', false);
+${sql}
+`)
+          console.log('POST rpc comprovante 200')
+          enviar(resposta, 200, FUNCOES_COMPROVANTE_VAZIAS.has(funcao) ? 'null' : corpoJsonRpc(resultado), 'application/json; charset=utf-8')
+        } catch (falha) {
+          console.log('POST rpc comprovante 400')
+          erroRpc(resposta, falha)
+        }
+        return
+      }
       if (laboratorioAvulsa.funcoesAdm.has(funcao)) {
         const bruto = JSON.parse((await lerCorpo(pedido, 16384)).toString('utf8'))
         const tratado = await laboratorioAvulsa.rpcAdm(funcao, bruto)
@@ -981,7 +1147,10 @@ const servidor = createServer(async (pedido, resposta) => {
       }
     }
 
-    if (!chaveAceita(pedido)) {
+    const sessaoAdm = cabecalho(pedido, 'apikey') === ANON && Boolean(lerJwt(autorizacao(pedido), 'acesso'))
+    const caminhoStorage = /^\/storage\/v1\/object\/pdfs\/(.+)$/.exec(caminho.pathname)?.[1] ?? ''
+    const storageComprovante = Boolean(arquivoComprovante(caminhoStorage))
+    if (!chaveAceita(pedido) && !(sessaoAdm && storageComprovante)) {
       console.log(`${pedido.method} recusado 401`)
       enviar(resposta, 401, JSON.stringify({ message: 'chave recusada' }), 'application/json; charset=utf-8')
       return
@@ -1131,6 +1300,37 @@ select coalesce(public.biblioteca_documentos_condominio('${ADMIN_ID}'::uuid, '${
     }
 
     if (pedido.method === 'POST' && caminho.pathname.startsWith('/storage/v1/object/pdfs/')) {
+      const comprovante = /^\/storage\/v1\/object\/pdfs\/(.+)$/.exec(caminho.pathname)
+      const logicoComprovante = comprovante?.[1] ?? ''
+      const arquivoNovo = arquivoComprovante(logicoComprovante)
+      const upsertComprovante = String(pedido.headers['x-upsert'] ?? 'false').toLowerCase()
+      if (arquivoNovo) {
+        if (upsertComprovante === 'true') {
+          console.log('POST comprovante pdf 400')
+          enviar(resposta, 400, JSON.stringify({ message: 'arquivo recusado', statusCode: '400' }), 'application/json; charset=utf-8')
+          return
+        }
+        const bytes = await lerCorpo(pedido, 1572864)
+        if (bytes.length < 5 || bytes.subarray(0, 4).toString('ascii') !== '%PDF') {
+          console.log('POST comprovante pdf 400')
+          enviar(resposta, 400, JSON.stringify({ message: 'arquivo recusado', statusCode: '400' }), 'application/json; charset=utf-8')
+          return
+        }
+        await mkdir(PASTA_COMPROVANTE, { recursive: true })
+        try {
+          await writeFile(arquivoNovo, bytes, { flag: 'wx' })
+        } catch (falha) {
+          if (falha && falha.code === 'EEXIST') {
+            console.log('POST comprovante pdf 400')
+            enviar(resposta, 400, JSON.stringify({ message: 'The resource already exists', statusCode: '409', error: 'Duplicate' }), 'application/json; charset=utf-8')
+            return
+          }
+          throw falha
+        }
+        console.log('POST comprovante pdf 200')
+        enviar(resposta, 200, JSON.stringify({ Id: 'laboratorio', Key: `pdfs/${logicoComprovante}` }), 'application/json; charset=utf-8')
+        return
+      }
       const destino = caminhoConfirmacao(caminho.pathname)
       const upsert = String(pedido.headers['x-upsert'] ?? 'false').toLowerCase()
       if (!destino || upsert === 'true' || caminho.pathname.includes('comprovante.pdf')) {
@@ -1186,15 +1386,10 @@ select coalesce(public.biblioteca_documentos_condominio('${ADMIN_ID}'::uuid, '${
         }
         return
       }
-      const pedidoPdf = /^\/storage\/v1\/object\/pdfs\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/comprovante\.pdf$/
-      const encontrado = pedidoPdf.exec(caminho.pathname)
-      if (!encontrado) {
-        console.log('GET pdf 404')
-        enviar(resposta, 404, 'comprovante indisponivel', 'text/plain; charset=utf-8')
-        return
-      }
-      const logico = `${encontrado[1]}/comprovante.pdf`
-      if (!CAMINHO_PDF.test(logico)) {
+      const pedidoPdf = /^\/storage\/v1\/object\/pdfs\/(.+)$/.exec(caminho.pathname)
+      const logico = pedidoPdf?.[1] ?? ''
+      const arquivoGuardado = arquivoComprovante(logico)
+      if (!arquivoGuardado) {
         console.log('GET pdf 404')
         enviar(resposta, 404, 'comprovante indisponivel', 'text/plain; charset=utf-8')
         return
@@ -1205,9 +1400,17 @@ select coalesce(public.biblioteca_documentos_condominio('${ADMIN_ID}'::uuid, '${
         enviar(resposta, 404, 'comprovante indisponivel', 'text/plain; charset=utf-8')
         return
       }
-      console.log('GET pdf 200')
-      enviar(resposta, 200, pdf, 'application/pdf')
-      return
+      try {
+        const guardado = await readFile(arquivoGuardado)
+        if (guardado.subarray(0, 4).toString('ascii') !== '%PDF') throw new Error('pdf recusado')
+        console.log('GET pdf 200')
+        enviar(resposta, 200, guardado, 'application/pdf')
+        return
+      } catch {
+        console.log('GET pdf 200')
+        enviar(resposta, 200, pdf, 'application/pdf')
+        return
+      }
     }
 
     console.log(`${pedido.method} 404`)

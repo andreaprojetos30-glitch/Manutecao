@@ -4,12 +4,15 @@ import {
   comprovanteExigeAutorizacao,
   normalizarObservacaoAdministracao,
   prepararComprovante,
+  type OcorrenciaIdentificada,
   type VisitaParaComprovante,
 } from '@/lib/comprovante'
 import {
   armazenarComprovante,
   BUCKET_PDFS,
   caminhoComprovante,
+  caminhoComprovanteValido,
+  caminhoComprovanteVersao,
   type BucketPrivado,
 } from '@/lib/comprovante-armazenamento'
 import { carregarRecursosComprovante, gerarPdfComprovante } from '@/lib/comprovante-pdf'
@@ -25,7 +28,8 @@ export const SELECT_COMPROVANTE = [
   'condominios(nome)',
   'prestadores(nome)',
   'contratos(quantidade_visitas)',
-  'itens_manutencao(nome_identificacao, ocorrencias(resolvida_no_local))',
+  'observacao_administracao',
+  'itens_manutencao(nome_identificacao, ocorrencias(resolvida_no_local, incluir_no_pdf, descricao_original))',
 ].join(', ')
 
 export type OcorrenciaDaLiberacao = {
@@ -38,6 +42,8 @@ export type MontagemComprovante = {
   manutencaoId: string
   visita: VisitaParaComprovante
   ocorrencias: OcorrenciaDaLiberacao[]
+  ocorrenciasIdentificadas: OcorrenciaIdentificada[]
+  observacaoAtual: string | null
   caminhoAtual: string | null
 }
 
@@ -80,7 +86,7 @@ export function situacaoLiberacaoComprovante(
     esperado
     && !esperado.includes('://')
     && !esperado.includes('..')
-    && caminhoComprovante(esperado.split('/')[0] ?? '') === esperado,
+    && caminhoComprovanteValido(esperado.split('/')[0] ?? '', esperado),
   )
   if (visita.status === 'cancelada') return caminhoPrivado ? 'invalidada' : 'recusada'
   if (visita.status !== 'realizada' && visita.status !== 'aguardando_administracao') return 'recusada'
@@ -98,6 +104,7 @@ export function interpretarLinhaComprovante(linha: unknown): MontagemComprovante
   const contrato = Array.isArray(bruto.contratos) ? bruto.contratos[0] : bruto.contratos
   const quantidade = contrato && typeof contrato === 'object' ? (contrato as { quantidade_visitas?: unknown }).quantidade_visitas : null
   const ocorrencias: OcorrenciaDaLiberacao[] = []
+  const ocorrenciasIdentificadas: OcorrenciaIdentificada[] = []
   const equipamentos = listaDe(bruto.itens_manutencao).map((item) => {
     const nome = texto((item as { nome_identificacao?: unknown }).nome_identificacao)
     const ficha = listaDe((item as { ocorrencias?: unknown }).ocorrencias)[0] as Record<string, unknown> | undefined
@@ -105,15 +112,22 @@ export function interpretarLinhaComprovante(linha: unknown): MontagemComprovante
       ocorrencias.push({
         resolvidaNoLocal: ficha.resolvida_no_local === true,
       })
+      if (ficha.incluir_no_pdf === true) {
+        ocorrenciasIdentificadas.push({
+          equipamento: nome,
+          descricao: texto(ficha.descricao_original),
+        })
+      }
     }
     return { nome }
   })
-  const caminho = caminhoComprovante(manutencaoId)
   const gravado = texto(bruto.pdf_url).trim()
   return {
     manutencaoId,
-    caminhoAtual: caminho !== null && gravado === caminho ? caminho : gravado ? 'recusado' : null,
+    caminhoAtual: caminhoComprovanteValido(manutencaoId, gravado) ? gravado : gravado ? 'recusado' : null,
     ocorrencias,
+    ocorrenciasIdentificadas,
+    observacaoAtual: texto(bruto.observacao_administracao).replace(/\s+/g, ' ').trim() || null,
     visita: {
       tipo: texto(bruto.tipo),
       numeroVisita: typeof bruto.numero_visita === 'number' ? bruto.numero_visita : null,
@@ -142,6 +156,7 @@ export async function executarLiberacaoComprovante(entrada: {
   caminhoAtual: string | null
   autorizar: boolean
   observacao: string | null
+  ocorrenciasIdentificadas?: OcorrenciaIdentificada[]
   armazenamento: BucketPrivado
   registrar: (caminho: string) => Promise<{ erro: string | null }>
 }) {
@@ -158,7 +173,7 @@ export async function executarLiberacaoComprovante(entrada: {
   const observacao = normalizarObservacaoAdministracao(entrada.observacao, entrada.autorizar)
   if (observacao.erro) return { erro: observacao.erro, caminho: null, situacao, pdf: null }
 
-  const preparado = prepararComprovante(entrada.visita, observacao.observacao)
+  const preparado = prepararComprovante(entrada.visita, observacao.observacao, entrada.ocorrenciasIdentificadas ?? [])
   if (!preparado.comprovante) return { erro: preparado.erro, caminho: null, situacao, pdf: null }
   const gerado = await gerarPdfComprovante(preparado.comprovante, await carregarRecursosComprovante())
   if (!gerado.pdf) return { erro: gerado.erro ?? 'O comprovante não pôde ser gerado.', caminho: null, situacao, pdf: null }
@@ -261,6 +276,7 @@ export async function integrarComprovante(
     caminhoAtual: montado.caminhoAtual,
     autorizar,
     observacao: texto.observacao,
+    ocorrenciasIdentificadas: montado.ocorrenciasIdentificadas,
     armazenamento,
     async registrar(caminho) {
       const { error } = await supabase.rpc('registrar_comprovante', {
@@ -272,4 +288,46 @@ export async function integrarComprovante(
       return { erro: error ? error.message : null }
     },
   })
+}
+
+export async function integrarVersaoComprovante(
+  supabase: LeitorComprovante,
+  armazenamento: BucketPrivado | null,
+  manutencaoId: string,
+  observacao: string | null,
+  classe: 'atualizacao' | 'correcao',
+) {
+  if (!idValido(manutencaoId)) return { erro: 'Manutenção não encontrada.', caminho: null }
+  const consulta = await supabase.from('manutencoes').select(SELECT_COMPROVANTE).eq('id', manutencaoId).maybeSingle()
+  if (consulta.error || !consulta.data) return { erro: 'Manutenção não encontrada.', caminho: null }
+  const montado = interpretarLinhaComprovante(consulta.data)
+  if (!montado || !montado.caminhoAtual || montado.caminhoAtual === 'recusado') {
+    return { erro: 'O comprovante ainda não foi liberado.', caminho: null }
+  }
+  const exige = comprovanteExigeAutorizacao(montado.ocorrencias)
+  const texto = normalizarObservacaoAdministracao(observacao, exige)
+  if (texto.erro) return { erro: texto.erro, caminho: null }
+  if (!armazenamento) return { erro: 'O comprovante não foi armazenado.', caminho: null }
+
+  const ordem = (montado.caminhoAtual.match(/comprovante-(\d+)\.pdf$/)?.[1]
+    ? Number(montado.caminhoAtual.match(/comprovante-(\d+)\.pdf$/)?.[1])
+    : 1) + 1
+  const caminho = caminhoComprovanteVersao(montado.manutencaoId, ordem)
+  if (!caminho) return { erro: 'O comprovante não pôde ser gerado.', caminho: null }
+
+  const preparado = prepararComprovante(montado.visita, texto.observacao, montado.ocorrenciasIdentificadas)
+  if (!preparado.comprovante) return { erro: preparado.erro, caminho: null }
+  const gerado = await gerarPdfComprovante(preparado.comprovante, await carregarRecursosComprovante())
+  if (!gerado.pdf) return { erro: gerado.erro ?? 'O comprovante não pôde ser gerado.', caminho: null }
+  const guardado = await armazenarComprovante(armazenamento, montado.manutencaoId, gerado.pdf, ordem)
+  if (guardado.erro || !guardado.caminho) return { erro: guardado.erro ?? 'O comprovante não foi armazenado.', caminho: null }
+
+  const { error } = await supabase.rpc('gravar_versao_comprovante', {
+    p_id: montado.manutencaoId,
+    p_caminho: guardado.caminho,
+    p_observacao: texto.observacao,
+    p_classe: classe,
+  })
+  if (error) return { erro: error.message, caminho: null }
+  return { erro: null, caminho: guardado.caminho }
 }

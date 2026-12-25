@@ -5,6 +5,8 @@ import {
   armazenarComprovante,
   BUCKET_PDFS,
   caminhoComprovante,
+  caminhoComprovanteValido,
+  caminhoComprovanteVersao,
 } from './comprovante-armazenamento.ts'
 import { carregarRecursosComprovante, gerarPdfComprovante } from './comprovante-pdf.ts'
 
@@ -43,6 +45,12 @@ test('caminho do comprovante fica privado e sem URL', () => {
   assert.equal(caminhoComprovante('../segredo'), null)
   assert.equal(caminhoComprovante('https://exemplo/pdf'), null)
   assert.equal(caminhoComprovante(''), null)
+  assert.equal(caminhoComprovanteVersao(ID, 2), `${ID}/comprovante-2.pdf`)
+  assert.equal(caminhoComprovanteVersao(ID, 10), `${ID}/comprovante-10.pdf`)
+  assert.equal(caminhoComprovanteValido(ID, `${ID}/comprovante.pdf`), true)
+  assert.equal(caminhoComprovanteValido(ID, `${ID}/comprovante-2.pdf`), true)
+  assert.equal(caminhoComprovanteValido(ID, `${ID}/comprovante-10.pdf`), true)
+  assert.equal(caminhoComprovanteValido(ID, `${ID}/comprovante-1.pdf`), false)
 })
 
 test('armazenamento grava no bucket privado e devolve só o caminho', async () => {

@@ -62,9 +62,12 @@ test('comprovante guarda só a lista fechada', () => {
   assert.equal(preparado.comprovante.condominio, 'Manoá Residencie')
   assert.equal(preparado.comprovante.dataEfetiva, '01/11/2026')
   assert.equal(preparado.comprovante.prestador, 'Geovane')
-  assert.deepEqual(preparado.comprovante.equipamentos, ['Esteira', 'Bike'])
+  assert.deepEqual(preparado.comprovante.equipamentos, [
+    { nome: 'Esteira', descricao: null },
+    { nome: 'Bike', descricao: null },
+  ])
   assert.equal(preparado.comprovante.observacaoAdministracao, null)
-  assert.equal(preparado.comprovante.equipamentos.every((item) => typeof item === 'string'), true)
+  assert.equal(preparado.comprovante.equipamentos.every((item) => typeof item.nome === 'string'), true)
 
   const avulsa = prepararComprovante(visita({
     tipo: 'avulsa',
@@ -76,7 +79,7 @@ test('comprovante guarda só a lista fechada', () => {
   }))
   assert.equal(avulsa.erro, null)
   assert.equal(avulsa.comprovante?.titulo, 'MANUTENÇÃO AVULSA')
-  assert.deepEqual(avulsa.comprovante?.equipamentos, ['Pulley'])
+  assert.deepEqual(avulsa.comprovante?.equipamentos, [{ nome: 'Pulley', descricao: null }])
   assert.equal(avulsa.comprovante?.dataEfetiva, '14/10/2026')
 })
 
@@ -120,11 +123,14 @@ test('ocorrência não entra no texto do comprovante, mesmo resolvida no local',
   }
   assert.equal(texto.includes('ocorrencia'), false)
   assert.equal(texto.includes('resolvida'), false)
-  assert.equal(serializado.includes('descricao'), false)
+  assert.equal(preparado.comprovante.equipamentos.every((item) => item.descricao === null), true)
   assert.equal(serializado.includes('foto'), false)
   assert.equal(serializado.includes('providencia'), false)
   assert.equal(serializado.includes('solucao'), false)
-  assert.deepEqual(preparado.comprovante.equipamentos, ['Esteira', 'Bike'])
+  assert.deepEqual(preparado.comprovante.equipamentos, [
+    { nome: 'Esteira', descricao: null },
+    { nome: 'Bike', descricao: null },
+  ])
 })
 
 test('corretiva e retorno também ficam sem ocorrência', () => {
@@ -154,9 +160,9 @@ test('corretiva e retorno também ficam sem ocorrência', () => {
     for (const segredo of SEGREDOS) {
       assert.equal(serializado.includes(segredo), false)
     }
-    assert.equal(serializado.includes('ocorrencia'), false)
+    assert.deepEqual(preparado.comprovante?.ocorrenciasIdentificadas, [])
     assert.equal(serializado.includes('resolvida'), false)
-    assert.deepEqual(preparado.comprovante?.equipamentos, ['Esteira'])
+    assert.deepEqual(preparado.comprovante?.equipamentos, [{ nome: 'Esteira', descricao: null }])
   }
 })
 
@@ -176,8 +182,9 @@ test('ressalva entra só quando o ADM a escreve', () => {
   assert.equal(comRessalva.erro, null)
   assert.equal(comRessalva.comprovante?.observacaoAdministracao, ressalva)
   assert.equal(textoComprovante(comRessalva.comprovante!).includes(ressalva), true)
-  assert.equal(normalizarObservacaoAdministracao('   ', true).erro, 'Informe a observação da administração.')
-  assert.equal(normalizarObservacaoAdministracao(ressalva, false).erro, 'Manutenção concluída normalmente não recebe observação.')
+  assert.equal(normalizarObservacaoAdministracao('   ', true).erro, 'Informe as Observações da ELEVA.')
+  assert.equal(normalizarObservacaoAdministracao(ressalva, false).erro, null)
+  assert.equal(normalizarObservacaoAdministracao(ressalva, false).observacao, ressalva)
   assert.equal(normalizarObservacaoAdministracao('', false).observacao, null)
   const suja = prepararComprovante(Object.assign(visita(), {
     descricao: 'SEGREDO-DESCRICAO',
@@ -201,4 +208,20 @@ test('comprovante recusa registro anterior, cancelada e dados incompletos', () =
   assert.equal(prepararComprovante(visita({ dataEfetiva: '2026-02-31' })).erro, 'Informe a data efetiva.')
   assert.equal(prepararComprovante(visita({ prestador: '  ' })).erro, 'Informe o prestador.')
   assert.equal(prepararComprovante(visita({ equipamentos: [{ nome: '  ' }] })).erro, 'Informe os equipamentos atendidos.')
+})
+
+test('só a ocorrência marcada entra no comprovante', () => {
+  const preparado = prepararComprovante(visita(), null, [
+    { equipamento: 'Esteira', descricao: 'Correia frouxa no lado direito.' },
+  ])
+  assert.equal(preparado.erro, null)
+  assert.deepEqual(preparado.comprovante?.ocorrenciasIdentificadas, [
+    { equipamento: 'Esteira', descricao: 'Correia frouxa no lado direito.' },
+  ])
+  assert.deepEqual(preparado.comprovante?.equipamentos, [
+    { nome: 'Esteira', descricao: 'Correia frouxa no lado direito.' },
+    { nome: 'Bike', descricao: null },
+  ])
+  assert.equal(textoComprovante(preparado.comprovante!).includes('Correia frouxa no lado direito.'), true)
+  assert.equal(prepararComprovante(visita(), null, [{ equipamento: 'Esteira', descricao: '   ' }]).erro, 'Informe o equipamento e a descrição da ocorrência.')
 })

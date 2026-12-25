@@ -3,16 +3,27 @@ import { idValido } from '@/lib/cadastros'
 export const BUCKET_PDFS = 'pdfs'
 
 export function caminhoLiberado(pdfUrl: string | null | undefined, manutencaoId: string) {
-  const caminho = caminhoComprovante(manutencaoId)
-  if (!caminho || pdfUrl !== caminho) return null
-  return caminho
+  if (!pdfUrl || !caminhoComprovanteValido(manutencaoId, pdfUrl)) return null
+  return pdfUrl
 }
 
 export function caminhoComprovante(manutencaoId: string) {
-  if (!idValido(manutencaoId)) return null
-  const caminho = `${manutencaoId.toLowerCase()}/comprovante.pdf`
+  return caminhoComprovanteVersao(manutencaoId, 1)
+}
+
+export function caminhoComprovanteVersao(manutencaoId: string, ordem: number) {
+  if (!idValido(manutencaoId) || !Number.isInteger(ordem) || ordem < 1) return null
+  const id = manutencaoId.toLowerCase()
+  const caminho = ordem === 1 ? `${id}/comprovante.pdf` : `${id}/comprovante-${ordem}.pdf`
   if (caminho.includes('..') || caminho.includes('\\') || caminho.startsWith('/') || caminho.includes('://')) return null
   return caminho
+}
+
+export function caminhoComprovanteValido(manutencaoId: string, caminho: string) {
+  if (!idValido(manutencaoId) || !caminho) return false
+  const id = manutencaoId.toLowerCase()
+  if (caminho.includes('..') || caminho.includes('\\') || caminho.includes('://')) return false
+  return caminho === `${id}/comprovante.pdf` || new RegExp(`^${id}/comprovante-([2-9]|[1-9][0-9]+)\\.pdf$`).test(caminho)
 }
 
 function armazenamentoExistente(message: string) {
@@ -61,8 +72,9 @@ export async function armazenarComprovante(
   cliente: BucketPrivado,
   manutencaoId: string,
   pdf: Uint8Array,
+  ordem = 1,
 ) {
-  const caminho = caminhoComprovante(manutencaoId)
+  const caminho = caminhoComprovanteVersao(manutencaoId, ordem)
   if (!caminho) return { erro: 'Manutenção não encontrada.', caminho: null }
   if (!pdfGerado(pdf)) return { erro: 'O comprovante não pôde ser gerado.', caminho: null }
 

@@ -2,8 +2,8 @@
 
 ## Documento Mestre — MVP concluído
 
-**Versão:** 1.30
-**Status:** Publicada em 25 de dezembro de 2026, no commit `8b6a90d` da branch `production`. O ELEVA Ocorrência está no ar em `https://eleva-manutencao.vercel.app/ocorrencia`. A ocorrência avulsa administrativa permanece. A `main` permanece em `8c9d210`. A Vercel acompanha somente `production`. Nenhuma publicação segue sem o build completo de produção aprovado. Operação oficial desde 2 de dezembro de 2026. O contrato 2026-005 — Marinas Praia Flat foi regularizado conforme a seção 45.
+**Versão:** 1.32
+**Status:** Correção do comprovante PDF aprovada no laboratório em 25 de dezembro de 2026, na branch `correcao-comprovante-pdf`. Ainda não publicado. A produção permanece no ELEVA Ocorrência, commit `8b6a90d` da branch `production`. A `main` permanece em `8c9d210`. A Vercel acompanha somente `production`. Nenhuma publicação segue sem o build completo de produção aprovado. Operação oficial desde 2 de dezembro de 2026. O contrato 2026-005 — Marinas Praia Flat foi regularizado conforme a seção 45.
 **Empresa:** ELEVA
 
 ## 1. Instrução principal
@@ -281,7 +281,7 @@ Status da visita:
   `realizada`.
 - Ao finalizar, pelo menos uma ocorrência não resolvida vira
   `aguardando_administracao`. A visita permanece nesse status até o ADM
-  liberar o comprovante, com a ressalva obrigatória.
+  liberar o comprovante, com as Observações da ELEVA obrigatórias.
 - A liberação do comprovante passa essa visita para `realizada`,
   qualquer que seja a situação da ocorrência. A ocorrência continua
   aberta até a ELEVA resolvê-la.
@@ -605,9 +605,9 @@ resolvida no local. A correção não duplica o item nem a ocorrência.
 A finalização continua gravando o status, a data e, quando a visita não
 tem pendência, o comprovante. Pendência não resolvida continua indo
 para aguardando administração, e o comprovante continua esperando a
-ressalva do ADM. Esses passos acontecem antes de a ficha sair do celular.
+Observações da ELEVA. Esses passos acontecem antes de a ficha sair do celular.
 Em seguida o prestador vê a confirmação de conclusão e volta para
-Minhas Manutenções. Sem a ressalva, a visita permanece aguardando
+Minhas Manutenções. Sem as Observações da ELEVA, a visita permanece aguardando
 administração. Quando o ADM libera o comprovante, a visita passa a
 realizada e a ocorrência permanece com a ELEVA até a resolução.
 Depois de finalizada, cancelada ou aguardando administração, o prestador
@@ -636,9 +636,9 @@ bloquear edição normal pelo prestador.
   `realizada`.
 - Pelo menos uma ocorrência não resolvida: status
   `aguardando_administracao` e a pendência segue para o ADM.
-- Sem a ressalva do ADM, o comprovante não sai e a visita continua
+- Sem as Observações da ELEVA, o comprovante não sai e a visita continua
   aguardando administração.
-- Com a ressalva, a liberação do comprovante passa a visita para
+- Com as Observações da ELEVA, a liberação do comprovante passa a visita para
   `realizada`. A situação da ocorrência não muda com essa passagem.
 
 ADM pode corrigir com rastreabilidade. Cancelar a visita é ação
@@ -718,15 +718,38 @@ Não mostrar IDs, classificação interna nem ocorrência resolvida no local
 como pendência externa. As observações administrativas internas da
 ocorrência também ficam fora do PDF.
 
-Quando a manutenção tiver pendência encaminhada à administração, o PDF
-pode conter uma ressalva redigida exclusivamente pelo ADM, na seção
-Observação da administração. Essa ressalva é obrigatória para liberar o
-comprovante nesse caso e não aparece na conclusão normal. Nunca copiar
-automaticamente para o PDF descrição, foto, providência, solução ou
-qualquer outra informação técnica das ocorrências. Essa liberação
-conclui a visita como realizada. O arquivo, a ressalva, a confirmação
-do síndico e o registro do prestador permanecem. A ocorrência técnica
-não é encerrada por essa passagem.
+O ADM pode escrever Observações da ELEVA no comprovante, no campo
+já existente `observacao_administracao`. Sem ocorrência não resolvida, o
+preenchimento é opcional. Com ocorrência não resolvida, o preenchimento
+continua obrigatório para liberar o comprovante. O limite permanece em
+400 caracteres.
+
+A descrição original da ocorrência só entra no PDF quando o ADM marca
+**Incluir ocorrência no PDF**. A seleção não altera a situação técnica
+da ocorrência. Foto, providência, solução e observações internas
+continuam fora do comprovante.
+
+O comprovante mantém uma única relação, **Equipamentos atendidos**,
+com todos os equipamentos da manutenção e os marcadores dourados.
+Quando a ocorrência foi selecionada, a descrição original aparece
+imediatamente abaixo do nome, em fonte menor, alinhada ao nome e sem
+repetir o equipamento. Não há seção separada de ocorrências nem
+títulos como Ocorrência, Problema ou Ressalva. Equipamento sem
+ocorrência selecionada permanece só com o nome e o marcador.
+**Observações da ELEVA** continua seção independente.
+
+A seleção grava automaticamente, sem recarregar a ficha. O texto ainda
+não salvo das Observações da ELEVA e a posição de rolagem permanecem.
+O PDF só é gerado ou atualizado quando o ADM libera, atualiza ou
+corrige o comprovante.
+
+Depois da liberação, o ADM pode atualizar o comprovante ainda não
+confirmado ou registrar correção formal depois da confirmação. O PDF
+original permanece. A nova versão usa `{id}/comprovante-N.pdf`. A
+liberação, a data de realização, o status técnico e a contagem de
+visitas não mudam. Links ativos são revogados na nova versão, para o
+síndico não confirmar um arquivo desatualizado. Nova emissão e nova
+confirmação seguem o fluxo atual.
 
 O PDF usa a mesma identidade visual da seção 5.
 
@@ -1766,3 +1789,49 @@ Nenhum registro operacional foi criado ou alterado nesta publicação.
 Nenhuma ocorrência fictícia foi cadastrada. O domínio próprio não foi
 configurado. A validação autenticada no endereço oficial permanece com
 a Andrea.
+
+## 48. Correção do comprovante PDF — laboratório
+
+Em 25 de dezembro de 2026, a ELEVA autorizou o desenvolvimento no
+laboratório. A produção não foi alterada. O registro real da visita
+12/36 do Residencial João Faustino Monteiro permanece como está até
+publicação e autorização específica.
+
+A migration `20261225210000` acrescenta a seleção da ocorrência no PDF,
+as versões do comprovante e a confirmação ligada à versão vigente. As
+Observações da ELEVA reaproveitam `observacao_administracao`. Sem
+ocorrência não resolvida, o texto é opcional. Com ocorrência não
+resolvida, continua obrigatório. O limite de 400 caracteres permanece.
+
+Comprovante liberado e ainda não confirmado pode ser atualizado na
+mesma manutenção. Comprovante já confirmado segue correção formal. O
+documento original, a confirmação anterior, o status técnico e a
+contagem de visitas permanecem. Na nova versão, os links ativos são
+revogados. O síndico precisa de novo link para confirmar o arquivo
+vigente.
+
+Em 25 de dezembro de 2026, a Andrea aprovou a apresentação da seleção
+e das Observações da ELEVA e pediu dois ajustes: a descrição
+selecionada passa a ficar sob o equipamento no PDF, e a marcação da
+ocorrência deixa de recarregar a ficha.
+
+No mesmo dia, a Andrea concluiu a validação visual e funcional da
+correção do comprovante PDF. Os sete itens foram aprovados. A suíte
+completa aprovou 142 testes, sem falhas. `npm run test:db` concluiu
+com `banco ok`. O build completo de produção terminou com sucesso.
+
+A versão aprovada fica preservada no commit local da branch
+`correcao-comprovante-pdf`. Não houve push, deploy nem migration em
+produção. A `main` e a `production` permanecem como estavam. O
+comprovante real da visita 12/36 do Residencial João Faustino
+Monteiro não foi alterado.
+
+Pendências da próxima sessão:
+
+- Publicar a versão aprovada, depois do build completo de produção
+  da versão exata que será enviada.
+- Aplicar em produção a migration `20261225210000`.
+- Seguir a publicação somente pela branch `production`.
+- Tratar o comprovante real do João Faustino somente com autorização
+  específica.
+- Não iniciar outras funcionalidades nesta publicação.

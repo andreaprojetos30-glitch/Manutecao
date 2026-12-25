@@ -1,17 +1,32 @@
 import { createClient as criarServico } from '@supabase/supabase-js'
-import { BUCKET_PDFS, caminhoLiberado, pdfGerado } from '@/lib/comprovante-armazenamento'
+import { BUCKET_PDFS, caminhoComprovanteValido, caminhoComprovanteVersao, caminhoLiberado, pdfGerado } from '@/lib/comprovante-armazenamento'
 import { bytesDeDownload } from '@/lib/confirmacao-sindico'
 import { exigirDestino } from '@/lib/sessao'
 import { createClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(_pedido: Request, contexto: { params: Promise<{ id: string }> }) {
+export async function GET(pedido: Request, contexto: { params: Promise<{ id: string }> }) {
   await exigirDestino('/adm')
   const { id } = await contexto.params
+  const ordemBruta = new URL(pedido.url).searchParams.get('ordem')
   const supabase = await createClient()
-  const { data } = await supabase.from('manutencoes').select('pdf_url').eq('id', id).maybeSingle()
-  const caminho = caminhoLiberado(data?.pdf_url, id)
+  let caminho: string | null = null
+  if (ordemBruta) {
+    const ordem = Number(ordemBruta)
+    const esperado = caminhoComprovanteVersao(id, ordem)
+    if (!esperado) return indisponivel()
+    const { data } = await supabase
+      .from('documentos_comprovante')
+      .select('caminho')
+      .eq('manutencao_id', id)
+      .eq('ordem', ordem)
+      .maybeSingle()
+    caminho = data?.caminho && caminhoComprovanteValido(id, data.caminho) && data.caminho === esperado ? data.caminho : null
+  } else {
+    const { data } = await supabase.from('manutencoes').select('pdf_url').eq('id', id).maybeSingle()
+    caminho = caminhoLiberado(data?.pdf_url, id)
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const chave = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!caminho || !url || !chave) return indisponivel()

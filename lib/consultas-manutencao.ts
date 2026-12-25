@@ -1,5 +1,5 @@
 import { clienteAdm } from '@/lib/adm'
-import { caminhoComprovante } from '@/lib/comprovante-armazenamento'
+import { caminhoComprovanteValido } from '@/lib/comprovante-armazenamento'
 import { combinaBusca, hojeIso, idValido, termoBusca } from '@/lib/cadastros'
 import { areaManutencoes, filtroPrestadorVisita, filtroStatusVisita, ordenarManutencoes, periodoVisitas, type AreaManutencoes, type FiltroPrestador, type FiltroStatusVisita } from '@/lib/manutencoes'
 
@@ -29,6 +29,7 @@ export type EquipamentoDaVisita = {
   solucao: string | null
   necessitaOrcamento: boolean
   orcamentoInformado: boolean
+  incluirNoPdf: boolean
 }
 
 export type MovimentoOcorrencia = {
@@ -55,6 +56,7 @@ export type VisitaDetalhe = VisitaLista & {
   contrato_id: string | null
   numero_contrato: string | null
   comprovanteLiberado: boolean
+  caminhoComprovante: string | null
   execucaoLiberada: boolean
   observacaoAdministracao: string | null
   canceladaEm: string | null
@@ -236,7 +238,7 @@ export async function lerManutencao(id: string) {
   const supabase = await clienteAdm()
   const { data, error } = await supabase
     .from('manutencoes')
-    .select('id, tipo, numero_visita, data_programada_original, data_programada_atual, data_realizada, registro_anterior, status, execucao_liberada_em, pdf_url, observacao_administracao, cancelada_em, cancelada_por_nome, justificativa_cancelamento, contrato_id, prestador_id, condominios(nome), prestadores(nome), contratos(quantidade_visitas, numero_contrato), itens_manutencao(nome_identificacao, resultado, ocorrencias(id, status_ocorrencia, providencia, solucao, resolvida_no_local, descricao_original, foto_url, necessita_orcamento, orcamento_informado))')
+    .select('id, tipo, numero_visita, data_programada_original, data_programada_atual, data_realizada, registro_anterior, status, execucao_liberada_em, pdf_url, observacao_administracao, cancelada_em, cancelada_por_nome, justificativa_cancelamento, contrato_id, prestador_id, condominios(nome), prestadores(nome), contratos(quantidade_visitas, numero_contrato), itens_manutencao(nome_identificacao, resultado, ocorrencias(id, status_ocorrencia, providencia, solucao, resolvida_no_local, descricao_original, foto_url, necessita_orcamento, orcamento_informado, incluir_no_pdf))')
     .eq('id', id)
     .maybeSingle()
   if (error || !data) return null
@@ -275,6 +277,7 @@ export async function lerManutencao(id: string) {
             foto_url: string
             necessita_orcamento: boolean
             orcamento_informado: boolean
+            incluir_no_pdf: boolean
           }
         | {
             id: string
@@ -286,6 +289,7 @@ export async function lerManutencao(id: string) {
             foto_url: string
             necessita_orcamento: boolean
             orcamento_informado: boolean
+            incluir_no_pdf: boolean
           }[]
         | null
     }> | null
@@ -304,7 +308,8 @@ export async function lerManutencao(id: string) {
     prestador_id: linha.prestador_id,
     contrato_id: linha.contrato_id,
     numero_contrato: contrato?.numero_contrato ?? null,
-    comprovanteLiberado: caminhoComprovante(linha.id) !== null && linha.pdf_url === caminhoComprovante(linha.id),
+    comprovanteLiberado: Boolean(linha.pdf_url && caminhoComprovanteValido(linha.id, linha.pdf_url)),
+    caminhoComprovante: linha.pdf_url && caminhoComprovanteValido(linha.id, linha.pdf_url) ? linha.pdf_url : null,
     execucaoLiberada: linha.execucao_liberada_em != null,
     observacaoAdministracao: linha.observacao_administracao?.replace(/\s+/g, ' ').trim() || null,
     canceladaEm: linha.cancelada_em,
@@ -327,6 +332,7 @@ export async function lerManutencao(id: string) {
           solucao: ocorrencia?.solucao ?? null,
           necessitaOrcamento: ocorrencia?.necessita_orcamento === true,
           orcamentoInformado: ocorrencia?.orcamento_informado === true,
+          incluirNoPdf: ocorrencia?.incluir_no_pdf === true,
         }
       })
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
@@ -450,6 +456,49 @@ export async function retornosOcorrencias(ids: string[]) {
     status: linha.status,
     prestadorNome: nomeRelacionado(linha.prestadores) || null,
   }))
+  return { erro: null, linhas }
+}
+
+export type VersaoComprovante = {
+  id: string
+  classe: 'original' | 'atualizacao' | 'correcao'
+  ordem: number
+  caminho: string
+  emitidoEm: string
+  emitidoPorNome: string | null
+}
+
+export async function historicoVersoesComprovante(manutencaoId: string) {
+  if (!idValido(manutencaoId)) return { erro: null, linhas: [] as VersaoComprovante[] }
+  const supabase = await clienteAdm()
+  const { data, error } = await supabase
+    .from('documentos_comprovante')
+    .select('id, classe, ordem, caminho, emitido_em, usuarios(nome)')
+    .eq('manutencao_id', manutencaoId)
+    .order('ordem', { ascending: true })
+  if (error) {
+    console.error(error)
+    return { erro: 'Não foi possível carregar as versões do comprovante.', linhas: [] as VersaoComprovante[] }
+  }
+  const linhas = ((data ?? []) as Array<{
+    id: string
+    classe: string
+    ordem: number
+    caminho: string
+    emitido_em: string
+    usuarios: Relacao
+  }>).flatMap((linha) => {
+    if (linha.classe !== 'original' && linha.classe !== 'atualizacao' && linha.classe !== 'correcao') return []
+    if (!caminhoComprovanteValido(manutencaoId, linha.caminho) || !Number.isInteger(linha.ordem) || linha.ordem < 1) return []
+    return [{
+      id: linha.id,
+      classe: linha.classe,
+      ordem: linha.ordem,
+      caminho: linha.caminho,
+      emitidoEm: linha.emitido_em,
+      emitidoPorNome: nomeRelacionado(linha.usuarios) || null,
+    }]
+  })
   return { erro: null, linhas }
 }
 
