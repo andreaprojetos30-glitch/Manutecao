@@ -23,6 +23,7 @@ test('anônimo permanece no login, na ativação e no link do síndico', () => {
   assert.equal(redirecionar({ ...base, pathname: '/o/abc' }), null)
   assert.equal(redirecionar({ ...base, pathname: '/definir-senha' }), null)
   assert.equal(redirecionar({ ...base, pathname: '/adm' }), '/login')
+  assert.equal(redirecionar({ ...base, pathname: '/ocorrencia' }), '/login')
   assert.equal(redirecionar({ ...base, pathname: '/prestador' }), '/prestador/sem-sessao')
   assert.equal(redirecionar({ ...base, pathname: '/prestador/pin' }), '/prestador/sem-sessao')
   assert.equal(redirecionar({ ...base, pathname: '/prestador/desbloquear' }), '/prestador/sem-sessao')
@@ -36,6 +37,8 @@ test('cada perfil fica na própria área', () => {
   assert.equal(redirecionar({ ...admin, pathname: '/adm' }), null)
   assert.equal(redirecionar({ ...admin, pathname: '/adm/contratos' }), null)
   assert.equal(redirecionar({ ...admin, pathname: '/adm/condominios' }), null)
+  assert.equal(redirecionar({ ...admin, pathname: '/ocorrencia' }), null)
+  assert.equal(redirecionar({ ...admin, pathname: '/login', proximo: '/ocorrencia' }), '/ocorrencia')
   assert.equal(redirecionar({ ...admin, pathname: '/adm/equipamentos' }), null)
   assert.equal(redirecionar({ ...admin, pathname: '/prestador' }), '/adm')
   assert.equal(redirecionar({ ...admin, pathname: '/sem-acesso' }), '/adm')
@@ -50,12 +53,15 @@ test('cada perfil fica na própria área', () => {
   assert.equal(redirecionar({ ...prestador, pathname: '/definir-senha' }), null)
   assert.equal(redirecionar({ ...prestador, pathname: '/adm' }), '/prestador')
   assert.equal(redirecionar({ ...prestador, pathname: '/adm/condominios' }), '/prestador')
+  assert.equal(redirecionar({ ...prestador, pathname: '/ocorrencia' }), '/prestador')
+  assert.equal(redirecionar({ ...prestador, pathname: '/login', proximo: '/ocorrencia' }), '/prestador')
   assert.equal(redirecionar({ ...prestador, pathname: '/' }), '/prestador')
 
   const semPerfil = { autenticado: true, perfil: null, ativo: true }
   assert.equal(redirecionar({ ...semPerfil, pathname: '/sem-acesso' }), null)
   assert.equal(redirecionar({ ...semPerfil, pathname: '/adm' }), '/sem-acesso')
   assert.equal(redirecionar({ ...semPerfil, pathname: '/prestador' }), '/sem-acesso')
+  assert.equal(redirecionar({ ...semPerfil, pathname: '/ocorrencia' }), '/sem-acesso')
   assert.equal(redirecionar({ ...semPerfil, pathname: '/login' }), '/sem-acesso')
 })
 

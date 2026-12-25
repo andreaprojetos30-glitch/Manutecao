@@ -3,7 +3,7 @@
 ## Documento Mestre — MVP concluído
 
 **Versão:** 1.30
-**Status:** Publicada em 20 de dezembro de 2026, no commit `c22aa24` da branch `production`. A ocorrência avulsa está no ar. A `main` permanece em `8c9d210`. A Vercel acompanha somente `production`. Nenhuma publicação segue sem o build completo de produção aprovado. Operação oficial desde 2 de dezembro de 2026.
+**Status:** Publicada em 20 de dezembro de 2026, no commit `c22aa24` da branch `production`. A ocorrência avulsa está no ar. A `main` permanece em `8c9d210`. A Vercel acompanha somente `production`. Nenhuma publicação segue sem o build completo de produção aprovado. Operação oficial desde 2 de dezembro de 2026. Em 25 de dezembro de 2026, o contrato 2026-005 — Marinas Praia Flat foi regularizado em produção, conforme a seção 45. O acesso ELEVA Ocorrência está na branch `eleva-ocorrencia`, em laboratório, conforme a seção 46.
 **Empresa:** ELEVA
 
 ## 1. Instrução principal
@@ -1625,3 +1625,106 @@ alterado. Nenhuma mensagem foi enviada.
 
 Regra permanente: nenhuma publicação pode ser realizada sem a aprovação
 prévia do build completo de produção.
+
+## 45. Regularização do contrato 2026-005 — Marinas Praia Flat
+
+Em 25 de dezembro de 2026, a ELEVA autorizou a regularização em produção
+do contrato 2026-005, do Condomínio Residencial Hotelaria do Marinas
+Praia Flat. A correção usou o SQL ensaiado em cópia isolada do backup
+das 12h00, com SHA-256
+`44e6a332124a72f3e023ef1a3ad358dc9c59a666c17149dbb4435abdf520646c`.
+A gravação ocorreu numa única transação, com rollback em caso de erro.
+Não houve publicação, migration, alteração da `main` nem da
+`production`.
+
+O backup permanece em
+`C:\Users\Andrea\Backups\ELEVA-Manutencao\2026-12-25_12-00`. Os
+históricos das visitas 18, 19 e 20 ficam nessa cópia.
+
+Antes da regularização, o contrato tinha início da manutenção em
+15/07/2024, 17 visitas anteriores, 19 fichas programadas de 18/36 a
+36/36 e encerramento em 15/06/2027. As visitas 18, 19 e 20 não tinham
+sido executadas nem confirmadas. A visita 18 estava reagendada para
+17/12/2026 e liberada ao prestador. A visita 30 estava reagendada para
+16/12/2026 e também liberada.
+
+A regularização retirou somente as fichas 18, 19 e 20 desse contrato,
+atualizou o início da manutenção para 15/04/2025, registrou 20 visitas
+anteriores e recalculou o encerramento para 15/03/2028. As 16 visitas
+restantes, 21/36 a 36/36, ficaram no dia 15, de dezembro/2026 a
+março/2028. A próxima é 21/36 em 15/12/2026. A última é 36/36 em
+15/03/2028. A visita 30 passou a 15/09/2027. As liberações indevidas
+das visitas 18 e 30 foram retiradas. O histórico do reagendamento da
+visita 30 foi preservado. Os 9 equipamentos ativos e o prestador
+Geovane Nascimento permaneceram.
+
+A conferência somente leitura das 16h39 confirmou:
+
+- 36 visitas contratadas, 20 anteriores, 0 realizadas no sistema e 16
+  restantes;
+- série mensal íntegra, sem visita liberada no Marinas;
+- visitas 18, 19 e 20 ausentes da agenda;
+- gatilhos `contratos_proteger_agenda`, `manutencoes_atualizar` e
+  `manutencoes_excluir` reabilitados;
+- totais de 8 contratos, 149 manutenções, 1.223 itens e 22 auditorias.
+
+O contrato 2026-006 — Águas de Camaçari permaneceu inalterado: 36
+contratadas, 20 anteriores, 16 restantes, próxima 21/36 em 17/12/2026,
+última 36/36 em 15/03/2028, início da manutenção em 15/04/2025 e
+`updated_at` de 08/12/2026. Os demais contratos mantiveram cadastro,
+quantidades e `updated_at` anteriores à regularização.
+
+## 46. ELEVA Ocorrência
+
+Em 25 de dezembro de 2026, a ELEVA autorizou o acesso independente
+ELEVA Ocorrência, destinado ao registro de ocorrências avulsas durante
+as visitas das administradoras. A branch `eleva-ocorrencia` partiu da
+`production`. A `main` e a `production` não foram alteradas. Não houve
+push, deploy, migration nem escrita no banco publicado. Os contratos
+regularizados na seção 45 permaneceram intactos.
+
+O endereço é `/ocorrencia`. O acesso reutiliza o módulo de ocorrência
+avulsa, o mesmo banco, a autenticação atual e as regras já existentes.
+Somente o ADM autenticado entra. Depois do login, a administradora
+volta direto a essa interface. O prestador e a conta sem perfil
+continuam fora. O menu administrativo completo não aparece.
+
+A tela é exclusiva para o celular. O condomínio é escolhido por busca
+e mostra somente o nome. Com um contrato ativo, a identificação é
+automática. Com vários, vale a escolha já existente. Sem contrato
+ativo, permanece o aviso atual. A data nasce com o dia de hoje e pode
+ser alterada. As observações são obrigatórias, com o limite de 1.800
+caracteres e o contador. O responsável é a administradora autenticada.
+O botão principal é Salvar ocorrência. O ditado usa o teclado nativo
+do celular.
+
+As fotos continuam opcionais, até 6, pela câmera ou pela galeria. O
+armazenamento e o comunicado continuam aceitando somente JPG, JPEG e
+PNG. No iPhone, a foto HEIC é convertida para JPG neste acesso, sem
+alterar as fotos das manutenções tradicionais nem as permissões do
+armazenamento. Se a conversão falhar, a tela pede JPG, JPEG ou PNG.
+
+Ao salvar, a ocorrência entra no painel ADM para revisão. A tela
+confirma o sucesso e oferece registrar nova ocorrência. O botão fica
+bloqueado durante o envio. Este acesso não gera PDF, não envia
+WhatsApp e não pede confirmação do síndico.
+
+O atalho da tela inicial chama-se ELEVA Ocorrência e abre `/ocorrencia`.
+Ele é independente dos atalhos do ADM e do prestador. Não há manifesto
+nem instalação automática.
+
+A configuração de domínio próprio permanece para depois do acesso à
+HostGator. A publicação em produção depende da validação no
+laboratório.
+
+No laboratório em `http://127.0.0.1:3010`, o endereço `/ocorrencia`
+pediu login e devolveu a administradora a essa tela. A busca mostrou
+somente o nome do condomínio. Com um contrato ativo, o número apareceu
+sozinho. Sem contrato ativo, o aviso existente permaneceu e o botão
+ficou bloqueado. A ocorrência com fotos foi gravada, apareceu na ficha
+do ADM como aguardando comunicado, e o comunicado não foi gerado. A
+foto HEIC de laboratório foi convertida para JPG neste acesso. A suíte
+completa aprovou 138 testes, o banco de testes respondeu ok e o build
+completo de produção incluiu `/ocorrencia`. A validação em iPhone e
+Android reais permanece com a ELEVA. Não houve commit, push nem
+publicação.

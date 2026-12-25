@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { destinoOperacional } from '@/lib/acesso'
+import { destinoOperacional, proximoAposLogin } from '@/lib/acesso'
 import { supabaseConfigurado } from '@/lib/supabase/ambiente'
 import { createClient } from '@/lib/supabase/server'
 
@@ -12,6 +12,8 @@ export async function entrar(formData: FormData) {
 
   const email = String(formData.get('email') ?? '').trim()
   const senha = String(formData.get('senha') ?? '')
+  const proximo = proximoAposLogin(String(formData.get('proximo') ?? ''))
+  const loginErro = proximo ? `/login?erro=credenciais&proximo=${proximo}` : '/login?erro=credenciais'
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({
     email,
@@ -19,7 +21,7 @@ export async function entrar(formData: FormData) {
   })
 
   if (error) {
-    redirect('/login?erro=credenciais')
+    redirect(loginErro)
   }
 
   const {
@@ -27,7 +29,7 @@ export async function entrar(formData: FormData) {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    redirect('/login?erro=credenciais')
+    redirect(loginErro)
   }
 
   const { data: usuario } = await supabase
@@ -36,7 +38,8 @@ export async function entrar(formData: FormData) {
     .eq('id', user.id)
     .maybeSingle()
 
-  redirect(destinoOperacional(usuario?.perfil, usuario?.ativo ?? false))
+  const destino = destinoOperacional(usuario?.perfil, usuario?.ativo ?? false)
+  redirect(destino === '/adm' && proximo ? proximo : destino)
 }
 
 export async function sair() {

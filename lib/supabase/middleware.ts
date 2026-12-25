@@ -1,11 +1,12 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { redirecionar } from '@/lib/acesso'
+import { ENDERECO_ELEVA_OCORRENCIA, proximoAposLogin, redirecionar } from '@/lib/acesso'
 import { supabaseConfigurado } from '@/lib/supabase/ambiente'
 import { opcoesCookieSessao } from '@/lib/sessao-cookie'
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname
+  const proximo = proximoAposLogin(request.nextUrl.searchParams.get('proximo'))
 
   if (!supabaseConfigurado()) {
     const destino = redirecionar({
@@ -13,11 +14,15 @@ export async function updateSession(request: NextRequest) {
       perfil: null,
       ativo: false,
       pathname,
+      proximo,
     })
     if (!destino) return NextResponse.next()
     const url = request.nextUrl.clone()
     url.pathname = destino
     url.search = ''
+    if (destino === '/login' && (pathname === ENDERECO_ELEVA_OCORRENCIA || pathname.startsWith(`${ENDERECO_ELEVA_OCORRENCIA}/`))) {
+      url.searchParams.set('proximo', ENDERECO_ELEVA_OCORRENCIA)
+    }
     return NextResponse.redirect(url)
   }
 
@@ -65,6 +70,7 @@ export async function updateSession(request: NextRequest) {
     perfil,
     ativo,
     pathname,
+    proximo,
   })
 
   if (!destino) return supabaseResponse
@@ -72,6 +78,9 @@ export async function updateSession(request: NextRequest) {
   const url = request.nextUrl.clone()
   url.pathname = destino
   url.search = ''
+  if (!user && destino === '/login' && (pathname === ENDERECO_ELEVA_OCORRENCIA || pathname.startsWith(`${ENDERECO_ELEVA_OCORRENCIA}/`))) {
+    url.searchParams.set('proximo', ENDERECO_ELEVA_OCORRENCIA)
+  }
   const redirectResponse = NextResponse.redirect(url)
   supabaseResponse.cookies.getAll().forEach((cookie) => {
     redirectResponse.cookies.set(cookie)

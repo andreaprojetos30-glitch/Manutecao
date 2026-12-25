@@ -1658,6 +1658,58 @@ button.link-atalho:hover:not(:disabled) {
   }
 }
 
+.eleva-ocorrencia-cartao {
+  width: min(100%, 480px);
+}
+
+.eleva-ocorrencia-cartao .topo {
+  align-items: flex-start;
+}
+
+.eleva-ocorrencia .observacao-avulsa textarea {
+  min-height: max(180px, 32vh);
+}
+
+.eleva-ocorrencia-fotos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.eleva-ocorrencia-arquivo {
+  position: relative;
+  min-height: 48px;
+  padding: 13px 10px;
+  border: 1px solid var(--verde);
+  color: var(--verde);
+  text-align: center;
+  background: transparent;
+}
+
+.eleva-ocorrencia-arquivo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.eleva-ocorrencia-salvar {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 4px;
+  background: linear-gradient(180deg, rgba(255, 253, 248, 0), var(--card) 28%);
+}
+
+.eleva-ocorrencia-salvar button {
+  width: 100%;
+  min-height: 52px;
+}
+
+.eleva-ocorrencia-sucesso .acoes button {
+  width: 100%;
+  min-height: 52px;
+}
+
 .janela-fundo {
   position: fixed;
   inset: 0;

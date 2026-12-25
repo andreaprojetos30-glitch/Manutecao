@@ -36,6 +36,13 @@ export async function exigirDestino(esperado: Destino) {
   return sessao
 }
 
+export async function exigirAdmOcorrencia() {
+  const sessao = await lerSessao()
+  if (!sessao) redirect('/login?proximo=/ocorrencia')
+  if (sessao.destino !== '/adm') redirect(sessao.destino)
+  return sessao
+}
+
 export async function exigirPrestadorOperando() {
   const sessao = await exigirDestino('/prestador')
   const supabase = await createClient()
