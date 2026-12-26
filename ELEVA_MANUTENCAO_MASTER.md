@@ -2,8 +2,8 @@
 
 ## Documento Mestre — MVP concluído
 
-**Versão:** 1.32
-**Status:** Correção do comprovante PDF aprovada no laboratório em 25 de dezembro de 2026, na branch `correcao-comprovante-pdf`. Ainda não publicado. A produção permanece no ELEVA Ocorrência, commit `8b6a90d` da branch `production`. A `main` permanece em `8c9d210`. A Vercel acompanha somente `production`. Nenhuma publicação segue sem o build completo de produção aprovado. Operação oficial desde 2 de dezembro de 2026. O contrato 2026-005 — Marinas Praia Flat foi regularizado conforme a seção 45.
+**Versão:** 1.33
+**Status:** Publicada em 26 de dezembro de 2026, no commit `d387668` da branch `production`. A correção do comprovante PDF está no ar. A `main` permanece em `8c9d210`. A Vercel acompanha somente `production`. Nenhuma publicação segue sem o build completo de produção aprovado. Operação oficial desde 2 de dezembro de 2026. O contrato 2026-005 — Marinas Praia Flat foi regularizado conforme a seção 45. Em 26 de dezembro de 2026, a Andrea atualizou o comprovante real da visita 12/36 do Residencial João Faustino Monteiro; o original permanece no histórico, conforme a seção 51. O envio desse comprovante ao síndico permanece pendência operacional. A reorganização visual da ficha de manutenção do ADM fica registrada como melhoria futura, ainda sem execução. Esta etapa está encerrada.
 **Empresa:** ELEVA
 
 ## 1. Instrução principal
@@ -1820,18 +1820,150 @@ correção do comprovante PDF. Os sete itens foram aprovados. A suíte
 completa aprovou 142 testes, sem falhas. `npm run test:db` concluiu
 com `banco ok`. O build completo de produção terminou com sucesso.
 
-A versão aprovada fica preservada no commit local da branch
-`correcao-comprovante-pdf`. Não houve push, deploy nem migration em
-produção. A `main` e a `production` permanecem como estavam. O
-comprovante real da visita 12/36 do Residencial João Faustino
-Monteiro não foi alterado.
+A versão aprovada ficou preservada no commit `d387668` da branch
+`correcao-comprovante-pdf`. A publicação ocorreu em 26 de dezembro
+de 2026, conforme a seção 49. O comprovante real da visita 12/36 do
+Residencial João Faustino Monteiro não foi alterado.
 
-Pendências da próxima sessão:
+Pendências:
 
-- Publicar a versão aprovada, depois do build completo de produção
-  da versão exata que será enviada.
-- Aplicar em produção a migration `20261225210000`.
-- Seguir a publicação somente pela branch `production`.
-- Tratar o comprovante real do João Faustino somente com autorização
-  específica.
+- O comprovante real do João Faustino foi atualizado pela Andrea em
+  26 de dezembro de 2026, conforme a seção 51.
 - Não iniciar outras funcionalidades nesta publicação.
+- A validação autenticada no endereço oficial ocorreu em 26 de dezembro
+  de 2026, conforme a seção 50.
+
+## 49. Publicação da correção do comprovante PDF
+
+Em 26 de dezembro de 2026, a ELEVA autorizou a publicação depois da
+preparação, do backup das 20:10, da restauração isolada e da revisão
+da migration. O backup permanece em
+`C:\Users\Andrea\Backups\ELEVA-Manutencao\2026-12-26_20-10`, com
+SHA-256 do banco
+`5b850df345b158672eb21e965ab05a5b659acf68faa99cd20c6962f002ef4506`.
+A produção não havia mudado depois dessa cópia. Não houve novo backup
+e o backup não foi restaurado sobre a produção.
+
+`npm run build` concluiu com sucesso no commit aprovado
+`d38766874f77fb9a5e6b3feb2bb4e955b5755b89`. A migration
+`20261225210000` foi aplicada em produção numa única transação, com
+verificações de integridade, e registrada em
+`supabase_migrations.schema_migrations`. A última migration passou a
+ser `20261225210000`.
+
+A conferência confirmou:
+
+- preservação dos registros existentes: 9 condomínios, 8 contratos,
+  149 manutenções, 1.223 itens, 7 ocorrências de visita, 7 usuários,
+  5 prestadores e 25 registros de auditoria;
+- cinco comprovantes originais em `documentos_comprovante`;
+- duas confirmações vinculadas aos respectivos documentos originais;
+- nenhuma ocorrência anterior selecionada automaticamente para o PDF;
+- contratos 2026-005 — Marinas Praia Flat e 2026-006 — Águas de
+  Camaçari inalterados;
+- comprovante da visita 12/36 do Residencial João Faustino Monteiro
+  intacto, com o mesmo caminho, a mesma data de liberação e sem
+  Observações da ELEVA.
+
+O commit publicado é `d38766874f77fb9a5e6b3feb2bb4e955b5755b89`. A
+branch `production` recebeu esse commit por fast-forward, sem force
+push. A `main` permanece em `8c9d210`. A Vercel concluiu o deploy
+`7Ao3gJz4zHXvpNzeRDSChTMKfQdY`. O endereço oficial é
+`https://eleva-manutencao.vercel.app`.
+
+As validações sem escrita confirmaram:
+
+- o login publicado abre;
+- `/ocorrencia` sem sessão vai para `/login?proximo=/ocorrencia`;
+- o login desse retorno apresenta ELEVA Ocorrência;
+- `/adm` e `/adm/manutencoes/selecao-pdf` sem sessão vão para `/login`;
+- `/prestador` sem sessão vai para `/prestador/sem-sessao`;
+- `/c` e `/o` sem token válido informam que o link não está disponível;
+- o CSS publicado contém a seleção da ocorrência no PDF e as
+  Observações da ELEVA;
+- a última migration é `20261225210000`;
+- permanecem 0 ocorrências avulsas e 0 ocorrências marcadas para o PDF.
+
+Nenhum registro operacional fictício foi criado. O comprovante real
+do João Faustino não foi alterado. A validação autenticada no
+endereço oficial ocorreu em 26 de dezembro de 2026, conforme a
+seção 50.
+
+## 50. Validação em produção e encerramento
+
+Em 26 de dezembro de 2026, a Andrea validou no endereço oficial a
+correção do comprovante PDF, na manutenção preventiva 12/36 do
+Residencial João Faustino Monteiro, contrato 2026-003. A seleção
+individual das ocorrências para inclusão no PDF estava disponível.
+Na primeira leitura da ficha, o campo Observações da ELEVA não foi
+encontrado.
+
+A conferência no laboratório reproduziu o mesmo cenário: manutenção
+realizada, ocorrências resolvidas, comprovante já liberado e ainda
+não confirmado. O campo Observações da ELEVA permanece na ficha, no
+bloco Comprovante, depois das ocorrências. Com o comprovante já
+liberado e o texto ainda vazio, o campo fica no formulário Atualizar
+comprovante. A suíte completa aprovou 142 testes, sem falhas.
+`npm run test:db` concluiu com `banco ok`. O build completo de
+produção terminou com sucesso. Não houve alteração de código. O
+registro real do João Faustino não foi alterado.
+
+Fica registrada, como melhoria futura e ainda sem execução, a
+reorganização visual da ficha de manutenção do ADM, especialmente:
+
+- a apresentação dos equipamentos;
+- a localização das Observações da ELEVA;
+- a organização das ocorrências.
+
+Essa reorganização não entra nesta versão. A ficha publicada
+permanece como está. O CRM não foi iniciado nesta pasta.
+
+Pendências:
+
+- O comprovante real do João Faustino foi atualizado pela Andrea em
+  26 de dezembro de 2026, conforme a seção 51.
+- Reorganizar visualmente a ficha de manutenção do ADM somente em
+  desenvolvimento futuro autorizado.
+
+## 51. Atualização do comprovante real e encerramento definitivo
+
+Em 26 de dezembro de 2026, a Andrea confirmou que atualizou o
+comprovante real da preventiva 12/36 do Residencial João Faustino
+Monteiro, contrato 2026-003, e validou o novo PDF e a preservação do
+original no histórico.
+
+A consulta exclusivamente de leitura, às 20:54, confirmou:
+
+- status `realizada`, data efetiva 25/12/2026 e liberação original
+  em 25/12/2026 às 20:02;
+- PDF vigente no caminho `comprovante-2.pdf` da mesma manutenção;
+- documento original preservado em `comprovante.pdf`, com a mesma
+  emissão de 25/12/2026;
+- versão 2, classe `atualizacao`, emitida em 26/12/2026 às 20:49,
+  ligada ao original;
+- Observações da ELEVA gravadas na manutenção e na versão vigente;
+- duas ocorrências resolvidas marcadas para o PDF;
+- original no armazenamento com 65.912 bytes e data de 25/12/2026;
+- novo PDF no armazenamento com 66.928 bytes e data de 26/12/2026;
+- nenhuma confirmação do síndico, nenhum link ativo e nenhuma
+  comunicação de envio;
+- última migration `20261225210000`;
+- totais de 9 condomínios, 8 contratos, 149 manutenções, 1.223 itens,
+  7 ocorrências de visita, 7 usuários, 5 prestadores, 0 ocorrências
+  avulsas e 2 confirmações do síndico;
+- 6 documentos de comprovante, 2 ocorrências marcadas para o PDF e
+  26 registros de auditoria.
+
+Não houve divergência. Nenhum registro foi alterado nesta conferência.
+O envio ao síndico permanece pendência operacional.
+
+A reorganização visual da ficha de manutenção do ADM continua
+melhoria futura, ainda sem execução. O CRM não foi iniciado nesta
+pasta. Esta etapa do ELEVA Manutenção fica encerrada.
+
+Pendências:
+
+- Enviar ao síndico o comprovante vigente da preventiva 12/36 do
+  Residencial João Faustino Monteiro.
+- Reorganizar visualmente a ficha de manutenção do ADM somente em
+  desenvolvimento futuro autorizado.
